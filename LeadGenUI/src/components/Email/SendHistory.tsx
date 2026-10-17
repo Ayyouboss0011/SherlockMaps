@@ -196,7 +196,30 @@ export default function SendHistory({ refreshTrigger }: SendHistoryProps) {
             <p className="text-xs text-muted-foreground mb-2">
               Showing {entries.length} of {total} entries
             </p>
-            <div className="table-container max-h-96 overflow-auto rounded-md border border-border/40">
+            {/* Mobile list */}
+            <div className="md:hidden max-h-96 overflow-auto rounded-md border border-border/40 divide-y divide-border/30">
+              {entries.map((entry) => (
+                <div key={entry.id} className="p-2.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-muted-foreground break-all min-w-0">
+                      {entry.email}
+                    </span>
+                    {statusBadge(entry.status)}
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {entry.company_name || "-"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {formatDate(entry.sent_at)}
+                  </p>
+                  {entry.error && (
+                    <p className="text-[10px] text-red-600 break-words">{entry.error}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+            {/* Desktop table */}
+            <div className="hidden md:block table-container max-h-96 overflow-auto rounded-md border border-border/40">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-card">
                   <tr className="border-b border-border/40">

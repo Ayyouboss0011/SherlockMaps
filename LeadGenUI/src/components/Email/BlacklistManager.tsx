@@ -197,7 +197,7 @@ export default function BlacklistManager({ blacklist, onBlacklistChange }: Black
               type="button"
               onClick={handleAdd}
               disabled={adding || parseEmails(emailsText).length === 0}
-              className="h-9 text-xs gap-1.5"
+              className="h-9 sm:h-8 w-full sm:w-auto text-xs gap-1.5"
             >
               {adding ? (
                 <>
@@ -264,45 +264,76 @@ export default function BlacklistManager({ blacklist, onBlacklistChange }: Black
             The blacklist is empty. Everyone you crawl can receive emails.
           </p>
         ) : (
-          <div className="max-h-64 overflow-auto rounded-md border border-border/40">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-card">
-                <tr className="border-b border-border/40">
-                  <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Email</th>
-                  <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Reason</th>
-                  <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Added</th>
-                  <th className="text-right font-medium text-muted-foreground px-2.5 py-1.5">Remove</th>
-                </tr>
-              </thead>
-              <tbody>
-                {blacklist.map((entry) => (
-                  <tr key={entry.email} className="border-b border-border/30 last:border-0">
-                    <td className="px-2.5 py-1.5 font-mono">{entry.email}</td>
-                    <td className="px-2.5 py-1.5 text-muted-foreground max-w-[200px] truncate">{entry.note || "-"}</td>
-                    <td className="px-2.5 py-1.5 text-muted-foreground">{formatDate(entry.added_at)}</td>
-                    <td className="px-2.5 py-1.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(entry.email)}
-                        disabled={removingEmail === entry.email}
-                        className="rounded p-1 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 disabled:opacity-50"
-                        title="Remove from blacklist"
-                        aria-label={`Remove ${entry.email} from blacklist`}
-                      >
-                        {removingEmail === entry.email ? (
-                          <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        )}
-                      </button>
-                    </td>
+          <>
+            {/* Mobile list */}
+            <div className="md:hidden max-h-64 overflow-auto rounded-md border border-border/40 divide-y divide-border/30">
+              {blacklist.map((entry) => (
+                <div key={entry.email} className="p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs break-all min-w-0">{entry.email}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(entry.email)}
+                      disabled={removingEmail === entry.email}
+                      className="h-7 w-7 shrink-0 rounded p-1 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                      title="Remove from blacklist"
+                      aria-label={`Remove ${entry.email} from blacklist`}
+                    >
+                      {removingEmail === entry.email ? (
+                        <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate mt-1">{entry.note || "-"}</p>
+                  <p className="text-[10px] text-muted-foreground">{formatDate(entry.added_at)}</p>
+                </div>
+              ))}
+            </div>
+            {/* Desktop table */}
+            <div className="hidden md:block max-h-64 overflow-auto rounded-md border border-border/40">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 bg-card">
+                  <tr className="border-b border-border/40">
+                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Email</th>
+                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Reason</th>
+                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Added</th>
+                    <th className="text-right font-medium text-muted-foreground px-2.5 py-1.5">Remove</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {blacklist.map((entry) => (
+                    <tr key={entry.email} className="border-b border-border/30 last:border-0">
+                      <td className="px-2.5 py-1.5 font-mono">{entry.email}</td>
+                      <td className="px-2.5 py-1.5 text-muted-foreground max-w-[200px] truncate">{entry.note || "-"}</td>
+                      <td className="px-2.5 py-1.5 text-muted-foreground">{formatDate(entry.added_at)}</td>
+                      <td className="px-2.5 py-1.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(entry.email)}
+                          disabled={removingEmail === entry.email}
+                          className="rounded p-1 text-muted-foreground hover:text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                          title="Remove from blacklist"
+                          aria-label={`Remove ${entry.email} from blacklist`}
+                        >
+                          {removingEmail === entry.email ? (
+                            <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
     </CollapsibleCard>
   );

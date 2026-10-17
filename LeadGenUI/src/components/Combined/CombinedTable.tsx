@@ -265,6 +265,124 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
     return "-";
   };
 
+  // Email status cell (shared by desktop table and mobile job cards)
+  const renderEmailStatus = (job: HistoryEntry) => (
+    <>
+      {job.email_job_status === "completed" && (
+        <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 text-xs border-emerald-500/20 h-5 px-1.5 font-medium">
+          {job.emails_found ?? 0} found
+        </Badge>
+      )}
+      {(job.email_job_status === "running" || job.email_job_status === "pending") && (
+        <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 animate-pulse text-xs border-blue-500/20 h-5 px-1.5 font-medium">
+          <span className="inline-block w-1 h-1 rounded-full bg-blue-500 mr-1 animate-ping" />
+          {job.email_job_status === "running" ? "Crawling" : "Pending"}
+        </Badge>
+      )}
+      {job.email_job_status === "failed" && (
+        <Badge variant="secondary" className="bg-red-500/10 text-red-600 text-xs border-red-500/20 h-5 px-1.5 font-medium">
+          Failed
+        </Badge>
+      )}
+      {!job.email_job_status && job.status === "completed" && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-6 px-2 text-xs gap-1 text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200/50 dark:hover:bg-blue-955/20"
+          onClick={() => handleStartEmailCrawl(job.job_id)}
+        >
+          <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          Crawl Emails
+        </Button>
+      )}
+      {!job.email_job_status && job.status !== "completed" && (
+        <span className="text-muted-foreground">-</span>
+      )}
+    </>
+  );
+
+  // Company result as a stacked card (mobile layout)
+  const renderCompanyCard = (row: CompanyData) => {
+    const emailList =
+      row.emails && row.emails.length > 0 ? row.emails : row.email ? [row.email] : [];
+    return (
+      <div className="rounded-md border border-border/40 p-2.5 space-y-1.5 bg-background">
+        <div className="flex items-center justify-between gap-2">
+          <p
+            className="text-sm font-medium truncate min-w-0"
+            title={row.name || row.company_name || undefined}
+          >
+            {row.name || row.company_name || "-"}
+          </p>
+          {row.rating ? (
+            <span className="flex items-center gap-0.5 text-xs text-foreground shrink-0">
+              <svg className="w-3 h-3 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              {row.rating}
+            </span>
+          ) : null}
+        </div>
+        {row.address && (
+          <p className="text-xs text-muted-foreground truncate">{row.address}</p>
+        )}
+        {row.phone && (
+          <a
+            href={`tel:${row.phone}`}
+            className="block text-xs text-blue-500 hover:underline"
+          >
+            {row.phone}
+          </a>
+        )}
+        {row.website && (
+          <a
+            href={row.website}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-xs text-blue-600 hover:text-blue-700 underline break-all"
+          >
+            {row.website}
+          </a>
+        )}
+        {emailList.length > 0 && (
+          <div className="flex items-start gap-1.5 min-w-0">
+            <div className="flex-1 min-w-0 space-y-0.5">
+              {emailList.map((email) => (
+                <a
+                  key={email}
+                  href={`mailto:${email}`}
+                  className="block text-blue-500 hover:underline font-mono text-[11px] break-all"
+                >
+                  {email}
+                </a>
+              ))}
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0 shrink-0 hover:bg-muted"
+              onClick={() => handleCopyEmail(emailList.join(", "))}
+              title="Copy emails"
+              aria-label="Copy emails"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </Button>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] text-muted-foreground truncate">
+            {row.category || "-"}
+          </span>
+          <span className="shrink-0">{getEmailStatusBadge(row.email_status)}</span>
+        </div>
+      </div>
+    );
+  };
+
   // Filter results based on search
   const getFilteredResults = (jobId: string): CompanyData[] => {
     const results = jobResults[jobId] || [];
@@ -329,8 +447,120 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
           </div>
         ) : (
           <>
-            {/* ===== MAIN JOBS TABLE ===== */}
-            <div className="table-container">
+            {/* ===== MOBILE JOBS LIST ===== */}
+            <div className="md:hidden space-y-2">
+              {jobs.map((job) => {
+                const isExpanded = expandedJobs.has(job.job_id);
+                const results = jobResults[job.job_id] || [];
+                const filteredResults = getFilteredResults(job.job_id);
+                return (
+                  <div
+                    key={job.job_id}
+                    className="rounded-lg border border-border/40 bg-background overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleJobExpansion(job.job_id)}
+                      aria-expanded={isExpanded}
+                      className="w-full text-left p-3 flex items-start gap-2.5 hover:bg-muted/30 transition-colors"
+                    >
+                      <StatusBadge status={job.status} />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{job.prompt}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          <span className="font-mono">{job.job_id.substring(0, 8)}…</span>
+                          {" · "}
+                          {formatDate(job.created_at)}
+                        </p>
+                      </div>
+                      <svg
+                        className={`w-4 h-4 mt-0.5 shrink-0 text-muted-foreground transition-transform ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+
+                    <div className="px-3 pb-3 flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="text-xs h-5">
+                        {job.results_count ?? 0} results
+                      </Badge>
+                      {renderEmailStatus(job)}
+                      {(job.status === "pending" || job.status === "running") && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-red-600 hover:text-red-700"
+                          onClick={async () => {
+                            try {
+                              await crawlerApi.cancelJob(job.job_id);
+                              await loadJobs();
+                            } catch (err) {
+                              console.error("Failed to cancel:", err);
+                            }
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
+
+                    {isExpanded && (
+                      <div className="border-t border-border/40 p-3 space-y-2.5 bg-muted/20">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <h3 className="text-xs font-medium text-muted-foreground min-w-0 truncate">
+                            Company Results ({results.length})
+                          </h3>
+                          {results.length > 0 && (
+                            <div className="relative sm:w-48">
+                              <svg
+                                className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                              </svg>
+                              <Input
+                                type="text"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                placeholder="Search results..."
+                                className="pl-8 h-8 text-xs bg-background"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {resultsLoading === job.job_id ? (
+                          <div className="flex items-center justify-center py-4">
+                            <div className="inline-block w-4 h-4 border-2 border-foreground border-t-transparent rounded-full animate-spin" />
+                            <span className="ml-2 text-xs text-muted-foreground">Loading results...</span>
+                          </div>
+                        ) : filteredResults.length === 0 ? (
+                          <p className="text-xs text-muted-foreground text-center py-3">
+                            No results available for this job.
+                          </p>
+                        ) : (
+                          <div className="space-y-2 max-h-96 overflow-auto pr-0.5">
+                            {filteredResults.map((row, idx) => (
+                              <div key={idx}>{renderCompanyCard(row)}</div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ===== MAIN JOBS TABLE (desktop) ===== */}
+            <div className="table-container hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -386,38 +616,7 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
                             {job.results_count ?? 0}
                           </TableCell>
                           <TableCell className="text-center">
-                            {job.email_job_status === "completed" && (
-                              <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 text-xs border-emerald-500/20 h-5 px-1.5 font-medium">
-                                {job.emails_found ?? 0} found
-                              </Badge>
-                            )}
-                            {(job.email_job_status === "running" || job.email_job_status === "pending") && (
-                              <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 animate-pulse text-xs border-blue-500/20 h-5 px-1.5 font-medium">
-                                <span className="inline-block w-1 h-1 rounded-full bg-blue-500 mr-1 animate-ping" />
-                                {job.email_job_status === "running" ? "Crawling" : "Pending"}
-                              </Badge>
-                            )}
-                            {job.email_job_status === "failed" && (
-                              <Badge variant="secondary" className="bg-red-500/10 text-red-600 text-xs border-red-500/20 h-5 px-1.5 font-medium">
-                                Failed
-                              </Badge>
-                            )}
-                            {!job.email_job_status && job.status === "completed" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-5 px-1.5 text-[10px] gap-1 text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200/50 dark:hover:bg-blue-955/20"
-                                onClick={() => handleStartEmailCrawl(job.job_id)}
-                              >
-                                <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                </svg>
-                                Crawl
-                              </Button>
-                            )}
-                            {!job.email_job_status && job.status !== "completed" && (
-                              <span className="text-muted-foreground">-</span>
-                            )}
+                            {renderEmailStatus(job)}
                           </TableCell>
                           <TableCell className="text-muted-foreground text-xs">
                             {formatDate(job.created_at)}
@@ -626,11 +825,11 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
 
               return (
                 <div key={job.job_id} className="border-t border-border/40 pt-3">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                     <h3 className="text-xs font-medium text-muted-foreground">
                       📧 Email Results
                     </h3>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {aggregatedEmails.length > 0 && (
                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 text-xs border-emerald-500/20 h-5 px-2">
                           {aggregatedEmails.length} emails found
@@ -656,7 +855,7 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
                   </div>
 
                   {/* Status summary */}
-                  <div className="flex items-center gap-3 text-[10px] text-muted-foreground mb-2">
+                  <div className="flex items-center gap-3 text-[10px] text-muted-foreground mb-2 flex-wrap">
                     <span>{companiesWithEmails} companies with emails</span>
                     <span>·</span>
                     <span>{results.length} companies total</span>
@@ -685,9 +884,9 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
                       <Dialog open={emailDialogOpen && parentJobId === job.job_id} onOpenChange={(open) => {
                         setEmailDialogOpen(open);
                       }}>
-                      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                      <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
                         <DialogHeader>
-                          <DialogTitle className="flex items-center justify-between">
+                          <DialogTitle className="flex items-center justify-between pr-6">
                             <span className="flex items-center gap-2">
                               <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -747,16 +946,17 @@ export default function CombinedTable({ refreshTrigger }: CombinedTableProps) {
                                     <div className="flex items-center gap-2">
                                       <a
                                         href={`mailto:${email}`}
-                                        className="text-sm font-mono text-blue-500 hover:underline"
+                                        className="text-sm font-mono text-blue-500 hover:underline break-all min-w-0"
                                       >
                                         {email}
                                       </a>
                                       <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="h-5 w-5 p-0 hover:bg-muted"
+                                        className="h-7 w-7 p-0 shrink-0 hover:bg-muted"
                                         onClick={() => handleCopyEmail(email)}
                                         title="Copy email"
+                                        aria-label="Copy email"
                                       >
                                         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />

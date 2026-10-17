@@ -84,8 +84,8 @@ export default function CrawlForm({ onCrawlStarted, onError }: CrawlFormProps) {
           </div>
 
           {/* Reviews Toggle - Prominent */}
-          <div className="flex items-center justify-between rounded-lg border border-border/40 bg-muted/30 px-4 py-3">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-muted/30 px-3 sm:px-4 py-3">
+            <div className="space-y-0.5 min-w-0">
               <p className="text-sm font-medium">Review Collection</p>
               <p className="text-xs text-muted-foreground">
                 Collects ratings and star ratings of found companies
@@ -119,8 +119,8 @@ export default function CrawlForm({ onCrawlStarted, onError }: CrawlFormProps) {
           </div>
 
           {/* Email Crawling Toggle - Prominent */}
-          <div className="flex items-center justify-between rounded-lg border border-border/40 bg-muted/30 px-4 py-3">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-muted/30 px-3 sm:px-4 py-3">
+            <div className="space-y-0.5 min-w-0">
               <p className="text-sm font-medium flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -270,7 +270,7 @@ export default function CrawlForm({ onCrawlStarted, onError }: CrawlFormProps) {
             <Button
               type="submit"
               disabled={isLoading || !prompt.trim()}
-              className="h-8 text-xs gap-1.5"
+              className="h-9 sm:h-8 w-full sm:w-auto text-xs gap-1.5"
             >
               {isLoading ? (
                 <>

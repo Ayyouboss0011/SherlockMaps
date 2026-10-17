@@ -269,7 +269,7 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
               className="h-9 text-sm"
             />
           </div>
-          <div className="flex items-center pt-6">
+          <div className="flex items-center gap-2 flex-wrap pt-6">
             <button
               type="button"
               onClick={() => setTestMode(!testMode)}
@@ -353,41 +353,71 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
               No email addresses found in this job.
             </p>
           ) : (
-            <div className="max-h-48 overflow-auto rounded-md border border-border/40" data-testid="recipients-table">
-              <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-card">
-                  <tr className="border-b border-border/40">
-                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Email</th>
-                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Company</th>
-                    <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recipients.map((recipient, idx) => {
-                    const isBlocked = blockedEmails.has(recipient.email.toLowerCase());
-                    return (
-                      <tr key={idx} className="border-b border-border/30 last:border-0">
-                        <td className={`px-2.5 py-1.5 font-mono ${isBlocked ? "text-muted-foreground line-through" : "text-muted-foreground"}`}>
+            <>
+              {/* Mobile list */}
+              <div className="md:hidden max-h-48 overflow-auto rounded-md border border-border/40 divide-y divide-border/30">
+                {recipients.map((recipient, idx) => {
+                  const isBlocked = blockedEmails.has(recipient.email.toLowerCase());
+                  return (
+                    <div key={idx} className="p-2.5 flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className={`font-mono text-xs break-all ${isBlocked ? "text-muted-foreground line-through" : ""}`}>
                           {recipient.email}
-                        </td>
-                        <td className="px-2.5 py-1.5">{recipient.company_name || "-"}</td>
-                        <td className="px-2.5 py-1.5">
-                          {isBlocked ? (
-                            <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
-                              Not sent
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
-                              Will be sent
-                            </Badge>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">
+                          {recipient.company_name || "-"}
+                        </p>
+                      </div>
+                      {isBlocked ? (
+                        <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
+                          Not sent
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                          Will be sent
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {/* Desktop table */}
+              <div className="hidden md:block max-h-48 overflow-auto rounded-md border border-border/40" data-testid="recipients-table">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-card">
+                    <tr className="border-b border-border/40">
+                      <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Email</th>
+                      <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Company</th>
+                      <th className="text-left font-medium text-muted-foreground px-2.5 py-1.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recipients.map((recipient, idx) => {
+                      const isBlocked = blockedEmails.has(recipient.email.toLowerCase());
+                      return (
+                        <tr key={idx} className="border-b border-border/30 last:border-0">
+                          <td className={`px-2.5 py-1.5 font-mono ${isBlocked ? "text-muted-foreground line-through" : "text-muted-foreground"}`}>
+                            {recipient.email}
+                          </td>
+                          <td className="px-2.5 py-1.5">{recipient.company_name || "-"}</td>
+                          <td className="px-2.5 py-1.5">
+                            {isBlocked ? (
+                              <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
+                                Not sent
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                                Will be sent
+                              </Badge>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
@@ -406,7 +436,7 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
             type="button"
             onClick={handleSend}
             disabled={sending || !selectedJob || !selectedTemplate || recipients.length === 0 || (testMode && !smtp?.test_recipient_email?.trim())}
-            className="h-8 text-xs gap-1.5"
+            className="h-9 sm:h-8 w-full sm:w-auto text-xs gap-1.5"
           >
             {sending ? (
               <>

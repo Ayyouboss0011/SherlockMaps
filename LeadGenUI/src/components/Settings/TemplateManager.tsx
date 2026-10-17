@@ -122,14 +122,14 @@ export default function TemplateManager() {
   return (
     <Card className="border-border/40">
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
             <CardTitle className="text-sm font-medium">Email Templates</CardTitle>
             <CardDescription className="text-xs">
               Templates used when sending emails to crawled contacts.
             </CardDescription>
           </div>
-          <Button type="button" onClick={openCreate} className="h-8 text-xs gap-1.5">
+          <Button type="button" onClick={openCreate} className="h-8 sm:h-8 text-xs gap-1.5 shrink-0">
             New Template
           </Button>
         </div>
@@ -198,7 +198,7 @@ export default function TemplateManager() {
         )}
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{form.id ? "Edit Template" : "New Template"}</DialogTitle>
               <DialogDescription>

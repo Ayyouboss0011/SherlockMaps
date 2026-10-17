@@ -84,7 +84,9 @@ export default function CollapsibleCard({
             )}
           </button>
           {actions && (
-            <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {actions}
+            </div>
           )}
         </div>
       </CardHeader>

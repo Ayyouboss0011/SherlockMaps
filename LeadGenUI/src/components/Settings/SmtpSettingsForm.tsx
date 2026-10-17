@@ -298,7 +298,7 @@ export default function SmtpSettingsForm() {
         )}
 
         <div className="flex items-center gap-2">
-          <Button type="button" onClick={handleSave} disabled={saving} className="h-8 text-xs gap-1.5">
+          <Button type="button" onClick={handleSave} disabled={saving} className="h-9 sm:h-8 w-full sm:w-auto text-xs gap-1.5">
             {saving ? (
               <>
                 <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
