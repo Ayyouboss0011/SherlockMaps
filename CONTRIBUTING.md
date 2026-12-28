@@ -13,7 +13,6 @@ By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report bugs with logs and reproduction steps.
 - Improve documentation or screenshots.
 - Add tests for extractors, processors or API models.
-- Add integrations (n8n, Google Sheets, CRM webhooks).
 - Improve browser reliability or add locales.
 - Triage issues and answer questions in Discussions.
 
