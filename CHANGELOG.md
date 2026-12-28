@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Expanded the README roadmap with candidate features for lead intelligence,
+  campaign efficiency and data visualization.
+
 See the [roadmap](README.md#roadmap) for planned work.
 
 ## [1.1.1] - 2026-12-28

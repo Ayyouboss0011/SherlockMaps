@@ -231,12 +231,31 @@ network, or put it behind an authenticated reverse proxy.
 
 - [ ] Published Docker images on GitHub Container Registry, so a first start no longer requires a local build
 - [ ] Optional API key authentication and rate limiting for the REST API
-- [ ] Proxy support for the crawler
+- [ ] Proxy support and browser fingerprint rotation for the crawler
 - [ ] Framework upgrades: Next.js 15 with React 19 and current TypeScript
 
 ### Exploring
 
-- [ ] Scheduled and recurring crawls
+**Lead intelligence**
+
+- [ ] Review sentiment analysis and lead scoring to flag high-value targets
+- [ ] Website audits (title, meta, schema, load time, mobile) as ready-made sales material
+- [ ] Self-hosted LLM lead qualification against an ideal-customer profile
+- [ ] Scheduled crawls with new-opening detection to surface fresh leads
+
+**Campaign efficiency**
+
+- [ ] Email verification before sending (syntax, MX record, SMTP handshake, catch-all detection)
+- [ ] Data-driven personalization with merge fields from reviews and company data
+
+**Data & visualization**
+
+- [ ] Geocoded map view of leads with a density heatmap
+- [ ] Social profile extraction (Instagram, Facebook, LinkedIn) from websites and imprints
+- [ ] Area-based crawling of map viewports in addition to search queries
+
+**Other**
+
 - [ ] Additional locales
 
 Have an idea or found a bug? [Open an issue](https://github.com/Ayyouboss0011/SherlockMaps/issues).
