@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright/python:v1.58.0-jammy
+FROM mcr.microsoft.com/playwright/python:v1.66.1-jammy
 
 # Keep Python from generating .pyc files
 ENV PYTHONDONTWRITEBYTECODE=1
