@@ -56,6 +56,7 @@ your own workflow.
 - Search, inspect and export leads
 - SMTP settings, email templates and campaign history
 - Do-not-contact blacklist with CSV/XLSX import
+- Responsive mobile layout with bottom navigation and safe-area support
 
 **Deployment**
 - One-command Docker Compose stack
@@ -63,6 +64,7 @@ your own workflow.
 - REST API with Swagger UI
 - JSON, CSV, pretty-printed and file output
 - Local Python + Next.js development workflow
+- Healthcheck script for monitoring a running instance (`scripts/healthcheck.py`)
 
 ## Quick start
 
@@ -225,14 +227,21 @@ network, or put it behind an authenticated reverse proxy.
 
 ## Roadmap
 
-- [x] Google Maps company extraction
-- [x] Email enrichment
-- [x] REST API + Next.js dashboard
-- [x] Docker Compose deployment
-- [ ] Static demo with sample data
-- [ ] n8n / Google Sheets / CRM integrations
+### Next up
+
+- [ ] Published Docker images on GitHub Container Registry, so a first start no longer requires a local build
+- [ ] Optional API key authentication and rate limiting for the REST API
+- [ ] Proxy support for the crawler
+- [ ] Framework upgrades: Next.js 15 with React 19 and current TypeScript
+
+### Exploring
+
+- [ ] Scheduled and recurring crawls
+- [ ] Webhook notifications when a crawl or enrichment job finishes
+- [ ] n8n, Google Sheets and CRM integrations
+- [ ] PyPI package for the Python library
+- [ ] Static demo instance with sample data
 - [ ] Additional locales
-- [ ] PyPI package
 
 Have an idea or found a bug? [Open an issue](https://github.com/Ayyouboss0011/SherlockMaps/issues).
 

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Refreshed the project roadmap: future-oriented items grouped into
+  "Next up" and "Exploring" instead of listing already shipped features.
+
+See the [roadmap](README.md#roadmap) for planned work.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
@@ -63,7 +72,3 @@ All notable changes to this project are documented here. The format follows
 - Corrected clone and port instructions.
 - Added the missing contributing guide referenced by the README.
 - Prevented long URLs/emails from overlapping adjacent table columns.
-
-## [Unreleased]
-
-See the [roadmap](README.md#roadmap) for planned work.
