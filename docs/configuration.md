@@ -43,6 +43,21 @@ docker compose up -d --build leadgenui
 | `API_HOST` | `0.0.0.0` | API bind address |
 | `API_PORT` | `8000` | API port inside the container/process |
 
+### Email verification
+
+| Variable | Default | Description |
+|---|---|---|
+| `EMAIL_VERIFY_CHECK_SYNTAX` | `true` | Run the syntax stage |
+| `EMAIL_VERIFY_CHECK_MX` | `true` | Run the DNS MX/A stage |
+| `EMAIL_VERIFY_CHECK_SMTP` | `true` | Run the SMTP `RCPT TO` handshake stage |
+| `EMAIL_VERIFY_DETECT_CATCH_ALL` | `true` | Probe catch-all domains |
+| `EMAIL_VERIFY_TIMEOUT` | `10` | Per-connection timeout in seconds (SMTP/DNS) |
+| `EMAIL_VERIFY_DNS_TIMEOUT` | `5` | DNS resolver timeout in seconds |
+| `EMAIL_VERIFY_SMTP_PORT` | `25` | SMTP port used for the verification handshake |
+| `EMAIL_VERIFY_SENDER` | derived | `MAIL FROM` address used for the handshake |
+| `EMAIL_VERIFY_HELO` | derived | HELO/EHLO domain for the handshake |
+| `EMAIL_VERIFY_MAX_WORKERS` | `8` | Parallel workers for batch verification |
+
 ### Frontend
 
 | Variable | Default | Description |

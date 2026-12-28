@@ -6,10 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Email verification before sending: a new `POST /emails/verify` endpoint
+  checks addresses in stages (syntax, DNS MX/A records, SMTP `RCPT TO`
+  handshake, catch-all detection) without sending any email. Campaigns can
+  opt in via `"verify": true` on `POST /emails/send`; addresses proven
+  undeliverable are skipped and recorded in the send history. The dashboard
+  gained a "Verify addresses" action, per-recipient verdict badges and a
+  "Verify before sending" toggle.
+
 ### Changed
 
 - Expanded the README roadmap with candidate features for lead intelligence,
   campaign efficiency and data visualization.
+
+### Dependencies
+
+- Added `dnspython` (DNS MX/A lookups for email verification).
 
 See the [roadmap](README.md#roadmap) for planned work.
 
