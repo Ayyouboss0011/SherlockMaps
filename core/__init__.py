@@ -20,7 +20,7 @@ Usage:
         results = crawler.crawl()
 """
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 __author__ = "GoogleMapsCrawler Contributors"
 
 from core.crawler import GoogleMapsCrawler, run_crawler

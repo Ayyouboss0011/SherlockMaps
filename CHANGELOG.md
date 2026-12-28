@@ -6,12 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+See the [roadmap](README.md#roadmap) for planned work.
+
+## [1.1.1] - 2026-12-28
+
 ### Changed
 
 - Refreshed the project roadmap: future-oriented items grouped into
   "Next up" and "Exploring" instead of listing already shipped features.
+- README feature list now mentions the responsive mobile layout and the
+  deployment healthcheck script.
+- CONTRIBUTING: removed integration ideas that are not part of the roadmap.
 
-See the [roadmap](README.md#roadmap) for planned work.
+### Dependencies
+
+- Playwright 1.58.0 → 1.66.1, Docker base image updated to v1.66.1-jammy.
+- lucide-react 1.16.0 → 1.96.0.
+- postcss 8.5.14 → 8.5.35.
+- Development requirements: pytest ≥ 9.2.0, ruff ≥ 0.17.8.
 
 ## [1.1.0] - 2026-12-28
 
