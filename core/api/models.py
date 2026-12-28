@@ -335,6 +335,14 @@ class EmailSendRequest(BaseModel):
     template_id: str = Field(..., description="Email template to use")
     delay_seconds: float = Field(default=2.0, ge=0.0, le=60.0, description="Delay between emails in seconds")
     test: bool = Field(default=False, description="Dry-run mode: no real emails are sent")
+    verify: bool = Field(
+        default=False,
+        description=(
+            "Verify each recipient address (syntax, MX records, SMTP handshake) before "
+            "sending. Addresses proven undeliverable are skipped and recorded in the "
+            "send history."
+        ),
+    )
 
 
 class EmailSendResponse(BaseModel):
@@ -417,3 +425,38 @@ class EmailSendCancelResponse(BaseModel):
     history_id: str
     cancelled: bool
     message: str
+
+
+# --- Email Verification Models ---
+
+class EmailVerifyRequest(BaseModel):
+    """Request to verify a list of email addresses before sending."""
+    emails: List[str] = Field(..., min_length=1, description="Email addresses to verify")
+    check_smtp: bool = Field(default=True, description="Run the SMTP RCPT TO handshake (no email is sent)")
+    check_mx: bool = Field(default=True, description="Run the DNS MX/A record lookup")
+    detect_catch_all: bool = Field(default=True, description="Probe for catch-all domains")
+
+
+class EmailVerificationResultResponse(BaseModel):
+    """Verification outcome for a single email address."""
+    email: str
+    verdict: str = Field(..., description="valid, invalid, undeliverable, risky or unknown")
+    deliverable: bool
+    syntax_valid: bool
+    mx_records: List[str] = Field(default_factory=list)
+    smtp_response: str = ""
+    catch_all: bool = False
+    reason: str = ""
+    checked_at: Optional[datetime] = None
+
+
+class EmailVerifyResponse(BaseModel):
+    """Aggregated result of verifying a batch of email addresses."""
+    results: List[EmailVerificationResultResponse]
+    total: int
+    deliverable: int = Field(..., description="Addresses not proven undeliverable (sendable)")
+    undeliverable: int = Field(..., description="Addresses proven bad (invalid syntax or rejected)")
+    counts: dict = Field(
+        default_factory=dict,
+        description="Per-verdict counts: valid, invalid, undeliverable, risky, unknown",
+    )

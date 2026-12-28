@@ -54,6 +54,9 @@ from core.api.models import (
     EmailTemplate,
     EmailTemplateCreate,
     EmailTemplateUpdate,
+    EmailVerificationResultResponse,
+    EmailVerifyRequest,
+    EmailVerifyResponse,
     EmailsResponse,
     ExportRequest,
     HealthResponse,
@@ -80,6 +83,7 @@ from core.extractors import MapsExtractor
 from core.extractors.email_extractor import EmailCrawlerConfig, EmailExtractor, extract_emails_from_websites
 from core.models import CompanyData, CrawlerConfig
 from core.processors import DeduplicationProcessor, URLValidator
+from core.processors.email_verifier import EmailVerifier, EmailVerifierConfig
 
 # Configure logging
 logging.basicConfig(
@@ -689,6 +693,54 @@ def _create_app() -> FastAPI:
             )
         return _collect_recipients_from_job(job)
 
+    @app.post("/emails/verify", response_model=EmailVerifyResponse, tags="Email Sender")
+    async def verify_emails(request: EmailVerifyRequest) -> EmailVerifyResponse:
+        """Verify email addresses before sending (syntax, MX, SMTP handshake).
+
+        Runs the staged :class:`~core.processors.email_verifier.EmailVerifier`
+        over the given addresses. No email is sent; the SMTP stage only
+        performs an ``RCPT TO`` handshake and a catch-all probe.
+
+        Verdicts: ``valid``, ``invalid`` (bad syntax), ``undeliverable``
+        (no mail server or permanent rejection), ``risky`` (catch-all
+        domain) and ``unknown`` (checks could not be completed).
+        """
+        if len(request.emails) > 1000:
+            raise HTTPException(
+                status_code=400,
+                detail="Too many addresses: verify at most 1000 emails per request",
+            )
+
+        config = EmailVerifierConfig.from_env()
+        config.check_smtp = request.check_smtp
+        config.check_mx = request.check_mx
+        config.detect_catch_all = request.detect_catch_all
+        verifier = EmailVerifier(config)
+
+        loop = asyncio.get_running_loop()
+        results = await loop.run_in_executor(None, verifier.verify_many, request.emails)
+
+        counts = {
+            "valid": sum(1 for r in results if r.verdict == "valid"),
+            "invalid": sum(1 for r in results if r.verdict == "invalid"),
+            "undeliverable": sum(1 for r in results if r.verdict == "undeliverable"),
+            "risky": sum(1 for r in results if r.verdict == "risky"),
+            "unknown": sum(1 for r in results if r.verdict == "unknown"),
+        }
+        payloads = []
+        for r in results:
+            payload = r.to_dict()
+            if not payload.get("checked_at"):
+                payload["checked_at"] = None
+            payloads.append(EmailVerificationResultResponse(**payload))
+        return EmailVerifyResponse(
+            results=payloads,
+            total=len(results),
+            deliverable=sum(1 for r in results if r.deliverable),
+            undeliverable=sum(1 for r in results if not r.deliverable),
+            counts=counts,
+        )
+
     @app.post("/emails/send", response_model=EmailSendResponse, status_code=202, tags="Email Sender")
     async def send_emails(request: EmailSendRequest) -> EmailSendResponse:
         """Send emails to all crawled contacts of a completed job.
@@ -754,6 +806,7 @@ def _create_app() -> FastAPI:
                 delay_seconds=request.delay_seconds,
                 test=request.test,
                 blocked_emails=blocked_emails,
+                verify=request.verify,
             )
         )
 

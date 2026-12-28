@@ -98,6 +98,7 @@ Response:
 | `PUT` | `/templates/{template_id}` | Update a template |
 | `DELETE` | `/templates/{template_id}` | Delete a template |
 | `GET` | `/emails/recipients/{job_id}` | Recipients for a completed job |
+| `POST` | `/emails/verify` | Verify addresses (syntax, MX, SMTP handshake, catch-all) |
 | `POST` | `/emails/send` | Start a campaign |
 | `GET` | `/emails/send/history` | Campaign send history |
 | `POST` | `/emails/send/{history_id}/cancel` | Cancel a campaign |
@@ -197,6 +198,40 @@ curl -X POST "$API/emails/send" \
 
 Use `"test": true` to send every message to the configured test recipient
 instead of the real leads.
+
+Use `"verify": true` to check every recipient address before sending.
+Addresses that are proven undeliverable (invalid syntax, no mail server, or
+permanent SMTP rejection) are skipped and recorded in the send history.
+
+## Email verification
+
+```bash
+curl -X POST "$API/emails/verify" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "emails": ["info@example.com", "bad@@syntax.com"],
+    "check_smtp": true,
+    "check_mx": true,
+    "detect_catch_all": true
+  }'
+```
+
+Each address is checked in stages: syntax, DNS MX/A records, an SMTP
+`RCPT TO` handshake (no email is sent) and a catch-all probe. The verdict
+per address is one of:
+
+| Verdict | Meaning |
+|---|---|
+| `valid` | Passed all enabled checks |
+| `invalid` | Malformed address (syntax error) |
+| `undeliverable` | No mail server, or the server permanently rejected the recipient |
+| `risky` | Catch-all domain; the individual mailbox cannot be confirmed |
+| `unknown` | A check could not be completed (timeout, DNS failure, server policy) |
+
+`unknown` and `risky` addresses are treated as sendable; only `invalid` and
+`undeliverable` are skipped when `verify` is enabled on `/emails/send`.
+The verification behaviour can be tuned with the `EMAIL_VERIFY_*`
+environment variables (see [Configuration](configuration.md)).
 
 ## Python client
 

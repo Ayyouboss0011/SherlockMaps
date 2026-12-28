@@ -40,6 +40,7 @@ from core.api.models import (
     SmtpSettingsUpdate,
     SmtpTestResponse,
 )
+from core.processors.email_verifier import UNDELIVERABLE_VERDICTS, EmailVerifier
 
 logger = logging.getLogger(__name__)
 
@@ -493,6 +494,7 @@ class EmailSenderStore:
         delay_seconds: float,
         test: bool = False,
         blocked_emails: Optional[set[str]] = None,
+        verify: bool = False,
     ) -> None:
         """Send emails to all recipients in the background.
 
@@ -503,8 +505,15 @@ class EmailSenderStore:
         Recipients whose email is in ``blocked_emails`` (the do-not-contact
         blacklist) are not sent to; they are recorded in the send history
         with status ``skipped``.
+
+        When ``verify`` is enabled, every recipient address is verified
+        (syntax, MX records, SMTP RCPT TO handshake, catch-all detection)
+        before sending. Addresses proven undeliverable are skipped and
+        recorded in the send history with status ``skipped`` and the
+        verification reason.
         """
         blocked_emails = blocked_emails or set()
+        verifier = EmailVerifier() if verify else None
         self._active_sends.add(history_id)
         cancel_event = self._cancel_events.get(history_id) or asyncio.Event()
         self._cancel_events[history_id] = cancel_event
@@ -542,6 +551,25 @@ class EmailSenderStore:
                         error="On email blacklist (do not contact)",
                     )
                     continue
+
+                if verifier is not None:
+                    verification = await loop.run_in_executor(
+                        self._executor, verifier.verify, recipient["email"]
+                    )
+                    if verification.verdict in UNDELIVERABLE_VERDICTS:
+                        logger.info(
+                            "Skipping undeliverable recipient %s in batch %s: %s",
+                            recipient.get("email"),
+                            history_id[:8],
+                            verification.reason,
+                        )
+                        self.set_entry_status(
+                            history_id,
+                            recipient["email"],
+                            "skipped",
+                            error=f"Verification failed: {verification.reason}",
+                        )
+                        continue
 
                 try:
                     to_email = smtp.test_recipient_email.strip() if test else recipient["email"]

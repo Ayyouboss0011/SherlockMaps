@@ -226,6 +226,28 @@ export interface EmailSendResponse {
   started_at: string;
 }
 
+// --- Email Verification Types ---
+
+export interface EmailVerificationResult {
+  email: string;
+  verdict: "valid" | "invalid" | "undeliverable" | "risky" | "unknown";
+  deliverable: boolean;
+  syntax_valid: boolean;
+  mx_records: string[];
+  smtp_response: string;
+  catch_all: boolean;
+  reason: string;
+  checked_at?: string | null;
+}
+
+export interface EmailVerifyResponse {
+  results: EmailVerificationResult[];
+  total: number;
+  deliverable: number;
+  undeliverable: number;
+  counts: Record<string, number>;
+}
+
 // --- Email Blacklist Types ---
 
 export interface EmailBlacklistEntry {

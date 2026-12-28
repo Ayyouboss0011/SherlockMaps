@@ -19,6 +19,7 @@ import {
   EmailSendResponse,
   EmailSendHistoryResponse,
   EmailSendCancelResponse,
+  EmailVerifyResponse,
   EmailBlacklistEntry,
   EmailBlacklistAddResponse,
   EmailBlacklistCheckResponse,
@@ -215,10 +216,18 @@ export const crawlerApi = {
     return apiFetch<{ email: string; company_name: string; company_website: string; company_address: string }[]>(`/emails/recipients/${jobId}`);
   },
 
-  async sendEmails(jobId: string, templateId: string, delaySeconds: number = 2, test: boolean = false): Promise<EmailSendResponse> {
+  async sendEmails(jobId: string, templateId: string, delaySeconds: number = 2, test: boolean = false, verify: boolean = false): Promise<EmailSendResponse> {
     return apiFetch<EmailSendResponse>("/emails/send", {
       method: "POST",
-      body: JSON.stringify({ job_id: jobId, template_id: templateId, delay_seconds: delaySeconds, test }),
+      body: JSON.stringify({ job_id: jobId, template_id: templateId, delay_seconds: delaySeconds, test, verify }),
+    });
+  },
+
+  // Email verification
+  async verifyEmails(emails: string[], options: { check_smtp?: boolean; check_mx?: boolean; detect_catch_all?: boolean } = {}): Promise<EmailVerifyResponse> {
+    return apiFetch<EmailVerifyResponse>("/emails/verify", {
+      method: "POST",
+      body: JSON.stringify({ emails, ...options }),
     });
   },
 

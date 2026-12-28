@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { crawlerApi } from "@/lib/api";
-import { HistoryEntry, EmailTemplate, SmtpSettings, EmailBlacklistEntry } from "@/lib/types";
+import { HistoryEntry, EmailTemplate, SmtpSettings, EmailBlacklistEntry, EmailVerificationResult } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import CollapsibleCard from "@/components/Shared/CollapsibleCard";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,7 @@ interface SendEmailsPrefs {
   template: string;
   delay: number;
   testMode: boolean;
+  verifyBeforeSend: boolean;
 }
 
 function loadPrefs(): SendEmailsPrefs | null {
@@ -58,9 +59,12 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [delaySeconds, setDelaySeconds] = useState(2);
   const [testMode, setTestMode] = useState(false);
+  const [verifyBeforeSend, setVerifyBeforeSend] = useState(false);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [recipientsLoading, setRecipientsLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [verification, setVerification] = useState<EmailVerificationResult[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +77,22 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
   const blockedRecipients = useMemo(
     () => recipients.filter((r) => blockedEmails.has(r.email.toLowerCase())),
     [recipients, blockedEmails]
+  );
+
+  // Lookup table for verification verdicts, keyed by lowercased email.
+  const verificationByMail = useMemo(() => {
+    const table: Record<string, EmailVerificationResult> = {};
+    if (verification) {
+      for (const result of verification) {
+        table[result.email.toLowerCase()] = result;
+      }
+    }
+    return table;
+  }, [verification]);
+
+  const undeliverableCount = useMemo(
+    () => (verification ? verification.filter((v) => !v.deliverable).length : 0),
+    [verification]
   );
 
   const load = useCallback(async () => {
@@ -98,6 +118,7 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
       setSelectedTemplate(restoredTemplate);
       setDelaySeconds(typeof prefs?.delay === "number" ? prefs.delay : 2);
       setTestMode(Boolean(prefs?.testMode));
+      setVerifyBeforeSend(Boolean(prefs?.verifyBeforeSend));
       if (restoredJob) {
         loadRecipients(restoredJob);
       }
@@ -121,8 +142,9 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
       template: selectedTemplate,
       delay: delaySeconds,
       testMode,
+      verifyBeforeSend,
     });
-  }, [hydrated, selectedJob, selectedTemplate, delaySeconds, testMode]);
+  }, [hydrated, selectedJob, selectedTemplate, delaySeconds, testMode, verifyBeforeSend]);
 
   const loadRecipients = async (jobId: string) => {
     if (!jobId) {
@@ -145,7 +167,29 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
   const handleJobChange = (jobId: string) => {
     setSelectedJob(jobId);
     setRecipients([]);
+    setVerification(null);
     loadRecipients(jobId);
+  };
+
+  const handleVerify = async () => {
+    if (recipients.length === 0) return;
+    setVerifying(true);
+    setError(null);
+    try {
+      const data = await crawlerApi.verifyEmails(recipients.map((r) => r.email));
+      setVerification(data.results);
+      setMessage({
+        type: data.undeliverable > 0 ? "error" : "success",
+        text:
+          data.undeliverable > 0
+            ? `Verification done: ${data.undeliverable} of ${data.total} address(es) are undeliverable or invalid.`
+            : `Verification done: ${data.deliverable} of ${data.total} address(es) look deliverable.`,
+      });
+    } catch (err: any) {
+      setError(err.message || "Verification failed.");
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const handleSend = async () => {
@@ -165,7 +209,8 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
         selectedJob,
         selectedTemplate,
         delaySeconds,
-        testMode
+        testMode,
+        verifyBeforeSend
       );
       const skipped = response.skipped_blacklisted ?? 0;
       const skipNote =
@@ -293,6 +338,29 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
             <span className={`ml-2 text-xs font-medium select-none ${testMode ? "text-amber-500" : "text-gray-400"}`}>
               {testMode ? "Test run (send all to test email)" : "Real send"}
             </span>
+            <button
+              type="button"
+              onClick={() => setVerifyBeforeSend(!verifyBeforeSend)}
+              className={`
+                relative inline-flex h-[22px] w-[42px] shrink-0 cursor-pointer items-center rounded-full transition-colors ml-4
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+                ${verifyBeforeSend ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600"}
+              `}
+              aria-label="Toggle verify before sending"
+              aria-checked={verifyBeforeSend}
+              role="switch"
+            >
+              <span
+                className={`
+                  pointer-events-none inline-block h-[18px] w-[18px] rounded-full bg-white shadow-md
+                  transform transition-transform duration-150 ease-in-out
+                  ${verifyBeforeSend ? "translate-x-[22px]" : "translate-x-[2px]"}
+                `}
+              />
+            </button>
+            <span className={`ml-2 text-xs font-medium select-none ${verifyBeforeSend ? "text-emerald-500" : "text-gray-400"}`}>
+              Verify before sending
+            </span>
           </div>
 
           {testMode && !smtp?.test_recipient_email?.trim() && (
@@ -337,7 +405,42 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
                   {blockedRecipients.length} blocked by blacklist
                 </Badge>
               )}
+              {verification && (
+                <Badge
+                  variant="secondary"
+                  className={`ml-2 text-xs h-4 ${
+                    undeliverableCount > 0
+                      ? "bg-red-500/10 text-red-600 border-red-500/20"
+                      : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                  }`}
+                  title="Verification results"
+                >
+                  {undeliverableCount} undeliverable
+                </Badge>
+              )}
             </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={handleVerify}
+              disabled={verifying || recipients.length === 0}
+              className="h-6 text-xs gap-1"
+            >
+              {verifying ? (
+                <>
+                  <span className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  Verifying...
+                </>
+              ) : (
+                <>
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Verify addresses
+                </>
+              )}
+            </Button>
           </div>
 
           {selectedJob && recipientsLoading ? (
@@ -358,6 +461,7 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
               <div className="md:hidden max-h-48 overflow-auto rounded-md border border-border/40 divide-y divide-border/30">
                 {recipients.map((recipient, idx) => {
                   const isBlocked = blockedEmails.has(recipient.email.toLowerCase());
+                  const verdict = verificationByMail[recipient.email.toLowerCase()];
                   return (
                     <div key={idx} className="p-2.5 flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
@@ -367,10 +471,23 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
                         <p className="text-xs text-muted-foreground truncate mt-0.5">
                           {recipient.company_name || "-"}
                         </p>
+                        {verdict && (
+                          <p className="text-xs text-muted-foreground/80 truncate mt-0.5" title={verdict.reason}>
+                            {verdict.verdict}: {verdict.reason}
+                          </p>
+                        )}
                       </div>
                       {isBlocked ? (
                         <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
                           Not sent
+                        </Badge>
+                      ) : verdict && !verdict.deliverable ? (
+                        <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
+                          Undeliverable
+                        </Badge>
+                      ) : verdict?.verdict === "risky" ? (
+                        <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-amber-500/10 text-amber-600 border-amber-500/20">
+                          Catch-all
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="shrink-0 text-xs h-5 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
@@ -394,6 +511,7 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
                   <tbody>
                     {recipients.map((recipient, idx) => {
                       const isBlocked = blockedEmails.has(recipient.email.toLowerCase());
+                      const verdict = verificationByMail[recipient.email.toLowerCase()];
                       return (
                         <tr key={idx} className="border-b border-border/30 last:border-0">
                           <td className={`px-2.5 py-1.5 font-mono ${isBlocked ? "text-muted-foreground line-through" : "text-muted-foreground"}`}>
@@ -404,6 +522,22 @@ export default function EmailSender({ onSendStarted, blacklist }: EmailSenderPro
                             {isBlocked ? (
                               <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-red-500/10 text-red-600 border-red-500/20">
                                 Not sent
+                              </Badge>
+                            ) : verdict && !verdict.deliverable ? (
+                              <Badge
+                                variant="secondary"
+                                className="text-xs h-4 px-1.5 bg-red-500/10 text-red-600 border-red-500/20"
+                                title={verdict.reason}
+                              >
+                                Undeliverable
+                              </Badge>
+                            ) : verdict?.verdict === "risky" ? (
+                              <Badge
+                                variant="secondary"
+                                className="text-xs h-4 px-1.5 bg-amber-500/10 text-amber-600 border-amber-500/20"
+                                title={verdict.reason}
+                              >
+                                Catch-all
                               </Badge>
                             ) : (
                               <Badge variant="secondary" className="text-xs h-4 px-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
