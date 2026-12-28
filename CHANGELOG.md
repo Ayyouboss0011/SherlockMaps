@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- Mobile optimization for the dashboard: bottom tab bar with safe-area
+  support, card-style recipient lists on small screens, full-width actions
+  and a dialog overflow fix.
+- Deployment healthcheck script (`scripts/healthcheck.py`) that verifies the
+  crawler API and the dashboard of a running instance.
+- Dependabot configuration for weekly updates of Python, npm and GitHub
+  Actions dependencies.
+
+### Changed
+
+- Aligned the version number across `core`, the dashboard package and this
+  changelog (`core` previously reported 2.0.0 while the release was 1.0.0).
+- CI installs the full development requirements and runs the unit tests with
+  the repository root on the Python path (`pytest.ini`).
+
+### Fixed
+
+- Restored the CI workflow that had been removed; the Python job failed
+  before because `core` was not importable from the test run.
+
 ## [1.0.0] - 2026-11-14
 
 ### Added
