@@ -237,10 +237,6 @@ network, or put it behind an authenticated reverse proxy.
 ### Exploring
 
 - [ ] Scheduled and recurring crawls
-- [ ] Webhook notifications when a crawl or enrichment job finishes
-- [ ] n8n, Google Sheets and CRM integrations
-- [ ] PyPI package for the Python library
-- [ ] Static demo instance with sample data
 - [ ] Additional locales
 
 Have an idea or found a bug? [Open an issue](https://github.com/Ayyouboss0011/SherlockMaps/issues).
