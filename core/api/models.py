@@ -417,3 +417,100 @@ class EmailSendCancelResponse(BaseModel):
     history_id: str
     cancelled: bool
     message: str
+
+
+# --- Schedule Models ---
+
+class ScheduleCreate(BaseModel):
+    """Request model for creating a scheduled crawl."""
+    name: str = Field(..., min_length=1, max_length=120, description="Human-readable schedule name")
+    prompt: str = Field(..., min_length=1, description="Search term for Google Maps")
+    interval_minutes: int = Field(
+        ...,
+        ge=5,
+        le=525600,
+        description="Run interval in minutes (5 to 525600 = 1 year)",
+    )
+    output_format: OutputFormat = Field(default=OutputFormat.JSON, description="Output format")
+    headless: bool = Field(default=False, description="Run in headless mode")
+    locale: str = Field(default="de-DE", description="Browser locale")
+    max_results: Optional[int] = Field(default=None, ge=1, description="Maximum number of results")
+    track_reviews: bool = Field(default=True, description="Whether to extract reviews for each company")
+    auto_email_crawl: bool = Field(default=False, description="Automatically crawl websites for emails after each run")
+    use_persistent_profile: bool = Field(default=False, description="Use the persistent Chrome profile")
+    enabled: bool = Field(default=True, description="Whether the schedule is active")
+
+
+class ScheduleUpdate(BaseModel):
+    """Request model for updating a scheduled crawl. Only set fields change."""
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    prompt: Optional[str] = Field(default=None, min_length=1)
+    interval_minutes: Optional[int] = Field(default=None, ge=5, le=525600)
+    output_format: Optional[OutputFormat] = None
+    headless: Optional[bool] = None
+    locale: Optional[str] = None
+    max_results: Optional[int] = Field(default=None, ge=1)
+    track_reviews: Optional[bool] = None
+    auto_email_crawl: Optional[bool] = None
+    use_persistent_profile: Optional[bool] = None
+    enabled: Optional[bool] = None
+
+
+class NewOpening(BaseModel):
+    """A company that appeared in a scheduled crawl but was not seen before."""
+    name: str
+    website: str
+    address: str
+    category: str
+    rating: Any = ""
+    detected_at: Optional[datetime] = None
+
+
+class ScheduleResponse(BaseModel):
+    """Full state of a scheduled crawl."""
+    schedule_id: str
+    name: str
+    prompt: str
+    interval_minutes: int
+    output_format: OutputFormat = OutputFormat.JSON
+    headless: bool = False
+    locale: str = "de-DE"
+    max_results: Optional[int] = None
+    track_reviews: bool = True
+    auto_email_crawl: bool = False
+    use_persistent_profile: bool = False
+    enabled: bool = True
+    created_at: datetime
+    updated_at: datetime
+    last_run_at: Optional[datetime] = None
+    next_run_at: Optional[datetime] = None
+    last_job_id: Optional[str] = None
+    last_status: str = "never_run"
+    last_error: Optional[str] = None
+    run_count: int = 0
+    last_results_count: Optional[int] = None
+    has_baseline: bool = False
+    new_openings_count: int = 0
+
+
+class ScheduleListResponse(BaseModel):
+    """List of scheduled crawls."""
+    schedules: List[ScheduleResponse]
+    total: int
+
+
+class ScheduleNewOpeningsResponse(BaseModel):
+    """New openings detected by the most recent completed run of a schedule."""
+    schedule_id: str
+    has_baseline: bool
+    new_openings_count: int
+    last_run_at: Optional[datetime] = None
+    new_openings: List[NewOpening]
+
+
+class ScheduleRunResponse(BaseModel):
+    """Response after manually triggering a schedule run."""
+    schedule_id: str
+    job_id: str
+    status: str
+    message: str

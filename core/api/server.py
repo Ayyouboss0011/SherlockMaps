@@ -12,6 +12,7 @@ This module creates a persistent REST API server that:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import csv
 import io
 import json
@@ -19,6 +20,7 @@ import logging
 import sys
 import os
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, List, Optional
 
@@ -63,8 +65,15 @@ from core.api.models import (
     JobReviewsResponse,
     JobResultResponse,
     JobStatus,
+    NewOpening,
     OutputFormat,
     ReviewResponse,
+    ScheduleCreate,
+    ScheduleListResponse,
+    ScheduleNewOpeningsResponse,
+    ScheduleResponse,
+    ScheduleRunResponse,
+    ScheduleUpdate,
     SmtpTestRequest,
     SmtpTestResponse,
     SmtpSettings,
@@ -75,6 +84,14 @@ from core.api.models import (
 from core.api.email_sender import EmailSenderStore, normalize_email
 from core.api.excel_import import extract_emails_from_file
 from core.api.queue_manager import QueueManager
+from core.api.scheduler import (
+    CrawlSchedule,
+    ScheduleBusyError,
+    ScheduleScheduler,
+    ScheduleStore,
+    scheduler_enabled,
+    scheduler_tick_seconds,
+)
 from core.browser import BrowserManager
 from core.extractors import MapsExtractor
 from core.extractors.email_extractor import EmailCrawlerConfig, EmailExtractor, extract_emails_from_websites
@@ -91,6 +108,20 @@ logger = logging.getLogger(__name__)
 # Global instances
 queue_manager = QueueManager()
 email_sender_store = EmailSenderStore()
+schedule_store = ScheduleStore()
+
+
+def _launch_scheduled_job(job_id: str) -> None:
+    """Start processing of a crawl job spawned by the schedule scheduler."""
+    spawn_background_task(_process_job(job_id))
+
+
+schedule_scheduler = ScheduleScheduler(
+    store=schedule_store,
+    queue_manager=queue_manager,
+    launcher=_launch_scheduled_job,
+    tick_seconds=scheduler_tick_seconds(),
+)
 app_instance: Optional[FastAPI] = None
 
 # The event loop only keeps weak references to tasks, so fire-and-forget tasks
@@ -281,6 +312,21 @@ def _collect_recipients_from_job(job) -> list[dict[str, Any]]:
 def _create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        """Run the schedule scheduler as a background task for the app's lifetime."""
+        scheduler_task = None
+        if scheduler_enabled():
+            scheduler_task = spawn_background_task(schedule_scheduler.run_forever())
+        try:
+            yield
+        finally:
+            if scheduler_task is not None:
+                schedule_scheduler.stop()
+                scheduler_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await scheduler_task
+
     app = FastAPI(
         title="Google Maps Crawler API",
         description="REST API for crawling Google Maps company data. "
@@ -288,6 +334,7 @@ def _create_app() -> FastAPI:
                     "progress, and retrieve results. It also supports crawling "
                     "company websites for email addresses.",
         version="1.0.0",
+        lifespan=lifespan,
     )
 
     # Add CORS middleware
@@ -1154,6 +1201,130 @@ def _create_app() -> FastAPI:
             company_rating=company_data.get("rating", "N/A"),
             company_category=company_data.get("category", "N/A"),
             reviews=company_reviews,
+        )
+
+    # --- Schedule Endpoints ---
+
+    def _schedule_to_response(schedule: CrawlSchedule) -> ScheduleResponse:
+        """Map a persisted schedule to its API response model."""
+        try:
+            output_format = OutputFormat(schedule.output_format)
+        except ValueError:
+            output_format = OutputFormat.JSON
+        return ScheduleResponse(
+            schedule_id=schedule.schedule_id,
+            name=schedule.name,
+            prompt=schedule.prompt,
+            interval_minutes=schedule.interval_minutes,
+            output_format=output_format,
+            headless=schedule.headless,
+            locale=schedule.locale,
+            max_results=schedule.max_results,
+            track_reviews=schedule.track_reviews,
+            auto_email_crawl=schedule.auto_email_crawl,
+            use_persistent_profile=schedule.use_persistent_profile,
+            enabled=schedule.enabled,
+            created_at=schedule.created_at,
+            updated_at=schedule.updated_at,
+            last_run_at=schedule.last_run_at,
+            next_run_at=schedule.next_run_at,
+            last_job_id=schedule.last_job_id,
+            last_status=schedule.last_status,
+            last_error=schedule.last_error,
+            run_count=schedule.run_count,
+            last_results_count=schedule.last_results_count,
+            has_baseline=schedule.has_baseline,
+            new_openings_count=schedule.new_openings_count,
+        )
+
+    @app.get("/schedules", response_model=ScheduleListResponse, tags="Schedules")
+    async def list_schedules() -> ScheduleListResponse:
+        """List all scheduled crawls."""
+        schedules = schedule_store.list_schedules()
+        return ScheduleListResponse(
+            schedules=[_schedule_to_response(s) for s in schedules],
+            total=len(schedules),
+        )
+
+    @app.post("/schedules", response_model=ScheduleResponse, status_code=201, tags="Schedules")
+    async def create_schedule(request: ScheduleCreate) -> ScheduleResponse:
+        """Create a new scheduled crawl.
+
+        The first run happens after one interval. Each completed run is
+        compared against the previous one to detect new openings.
+        """
+        data = request.model_dump()
+        data["output_format"] = request.output_format.value
+        schedule = schedule_store.create_schedule(data)
+        return _schedule_to_response(schedule)
+
+    @app.get("/schedules/{schedule_id}", response_model=ScheduleResponse, tags="Schedules")
+    async def get_schedule(schedule_id: str) -> ScheduleResponse:
+        """Get one scheduled crawl including its last-run state."""
+        schedule = schedule_store.get_schedule(schedule_id)
+        if not schedule:
+            raise HTTPException(status_code=404, detail=f"Schedule {schedule_id} not found")
+        return _schedule_to_response(schedule)
+
+    @app.put("/schedules/{schedule_id}", response_model=ScheduleResponse, tags="Schedules")
+    async def update_schedule(schedule_id: str, update: ScheduleUpdate) -> ScheduleResponse:
+        """Update a scheduled crawl. Changing prompt or interval reschedules it."""
+        changes = update.model_dump(exclude_unset=True)
+        if changes.get("output_format") is not None:
+            changes["output_format"] = changes["output_format"].value
+        schedule = schedule_store.update_schedule(schedule_id, changes)
+        if not schedule:
+            raise HTTPException(status_code=404, detail=f"Schedule {schedule_id} not found")
+        return _schedule_to_response(schedule)
+
+    @app.delete("/schedules/{schedule_id}", response_model=ClearResponse, tags="Schedules")
+    async def delete_schedule(schedule_id: str) -> ClearResponse:
+        """Delete a scheduled crawl."""
+        if not schedule_store.delete_schedule(schedule_id):
+            raise HTTPException(status_code=404, detail=f"Schedule {schedule_id} not found")
+        return ClearResponse(
+            message=f"Deleted schedule {schedule_id}",
+            cleared_count=1,
+        )
+
+    @app.post("/schedules/{schedule_id}/run", response_model=ScheduleRunResponse, status_code=202, tags="Schedules")
+    async def run_schedule_now(schedule_id: str) -> ScheduleRunResponse:
+        """Start a crawl for this schedule immediately, ignoring its next-run time.
+
+        Returns 409 when a run for the schedule is already in progress.
+        """
+        try:
+            updated = await schedule_scheduler.trigger_now(schedule_id)
+        except ScheduleBusyError:
+            raise HTTPException(
+                status_code=409,
+                detail="A run for this schedule is already in progress",
+            )
+        if updated is None:
+            raise HTTPException(status_code=404, detail=f"Schedule {schedule_id} not found")
+        return ScheduleRunResponse(
+            schedule_id=updated.schedule_id,
+            job_id=updated.last_job_id or "",
+            status=updated.last_status,
+            message="Scheduled crawl started",
+        )
+
+    @app.get("/schedules/{schedule_id}/new-openings", response_model=ScheduleNewOpeningsResponse, tags="Schedules")
+    async def get_schedule_new_openings(schedule_id: str) -> ScheduleNewOpeningsResponse:
+        """Get the companies detected as new openings by the latest completed run.
+
+        The first run of a schedule only establishes the baseline, so the
+        first report is empty until a second run completes.
+        """
+        schedule = schedule_store.get_schedule(schedule_id)
+        if not schedule:
+            raise HTTPException(status_code=404, detail=f"Schedule {schedule_id} not found")
+        return ScheduleNewOpeningsResponse(
+            schedule_id=schedule.schedule_id,
+            has_baseline=schedule.has_baseline,
+            new_openings_count=schedule.new_openings_count,
+            last_run_at=schedule.last_run_at,
+            new_openings=[NewOpening(**opening) for opening in schedule.last_new_openings],
         )
 
     # --- Browser Endpoints ---

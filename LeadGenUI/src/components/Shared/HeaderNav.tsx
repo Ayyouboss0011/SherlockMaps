@@ -16,6 +16,15 @@ const NAV_ITEMS = [
     ),
   },
   {
+    href: "/schedules",
+    label: "Schedules",
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+  },
+  {
     href: "/send-email",
     label: "Send Emails",
     icon: (
@@ -117,7 +126,7 @@ export default function HeaderNav({ crawlerOnline, stats }: HeaderNavProps) {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         aria-label="Main navigation"
       >
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}

@@ -23,6 +23,12 @@ import {
   EmailBlacklistAddResponse,
   EmailBlacklistCheckResponse,
   EmailBlacklistImportResponse,
+  Schedule,
+  ScheduleCreate,
+  ScheduleUpdate,
+  ScheduleListResponse,
+  ScheduleNewOpeningsResponse,
+  ScheduleRunResponse,
 } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:8000";
@@ -292,5 +298,40 @@ export const crawlerApi = {
       throw new Error(detail);
     }
     return response.json() as Promise<EmailBlacklistImportResponse>;
+  },
+
+  // Scheduled crawls
+  async getSchedules(): Promise<ScheduleListResponse> {
+    return apiFetch<ScheduleListResponse>("/schedules");
+  },
+
+  async createSchedule(data: ScheduleCreate): Promise<Schedule> {
+    return apiFetch<Schedule>("/schedules", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  async updateSchedule(scheduleId: string, data: ScheduleUpdate): Promise<Schedule> {
+    return apiFetch<Schedule>(`/schedules/${scheduleId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  async deleteSchedule(scheduleId: string): Promise<{ message: string; cleared_count: number }> {
+    return apiFetch(`/schedules/${scheduleId}`, {
+      method: "DELETE",
+    });
+  },
+
+  async runScheduleNow(scheduleId: string): Promise<ScheduleRunResponse> {
+    return apiFetch<ScheduleRunResponse>(`/schedules/${scheduleId}/run`, {
+      method: "POST",
+    });
+  },
+
+  async getScheduleNewOpenings(scheduleId: string): Promise<ScheduleNewOpeningsResponse> {
+    return apiFetch<ScheduleNewOpeningsResponse>(`/schedules/${scheduleId}/new-openings`);
   },
 };

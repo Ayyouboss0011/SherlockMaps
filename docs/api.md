@@ -114,6 +114,59 @@ Response:
 | `DELETE` | `/email-blacklist` | Clear the blacklist |
 | `POST` | `/email-blacklist/import-file` | Import `.xlsx`/`.csv` emails |
 
+### Schedules
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/schedules` | List all scheduled crawls |
+| `POST` | `/schedules` | Create a scheduled crawl |
+| `GET` | `/schedules/{schedule_id}` | Get one schedule with last-run state |
+| `PUT` | `/schedules/{schedule_id}` | Update a schedule |
+| `DELETE` | `/schedules/{schedule_id}` | Delete a schedule |
+| `POST` | `/schedules/{schedule_id}/run` | Run a schedule immediately |
+| `GET` | `/schedules/{schedule_id}/new-openings` | New openings from the latest run |
+
+## Scheduled crawls
+
+A schedule re-runs a search prompt on a fixed interval (5 minutes to one
+year). The API server runs a background scheduler that starts due schedules
+as normal crawl jobs, so scheduled runs show up in `/crawl/history` like any
+other job.
+
+```bash
+curl -X POST "$API/schedules" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Berlin cafes",
+    "prompt": "cafes berlin",
+    "interval_minutes": 1440,
+    "auto_email_crawl": true
+  }'
+```
+
+### New-opening detection
+
+Each completed run is compared against a cumulative baseline of company
+identities (website domain, or name + address when no website exists):
+
+- The **first run** only establishes the baseline; the new-openings report
+  stays empty until a second run completes.
+- Later runs report every company that was **never seen before** for that
+  schedule, including name, website, address, category and rating.
+- A run that finds nothing never changes the baseline, so a flaky or empty
+  crawl cannot make every company look new on the next run.
+- A company that temporarily disappears from results and returns is **not**
+  reported again.
+
+```bash
+curl "$API/schedules/{schedule_id}/new-openings"
+```
+
+The dashboard exposes the same functionality under **Schedules**, including a
+new-openings panel per schedule. The scheduler can be tuned with the
+`SCHEDULER_ENABLED` and `SCHEDULER_TICK_SECONDS` environment variables (see
+[Configuration](configuration.md)).
+
 ## Crawl request
 
 ```json

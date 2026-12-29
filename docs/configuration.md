@@ -40,6 +40,9 @@ docker compose up -d --build leadgenui
 | `TRACK_REVIEWS` | `true` | Extract reviews for each company |
 | `CHROME_PROFILE_PATH` | `core/Chrome_Profile` | Persistent Chrome user-data directory |
 | `JOBS_DATA_DIR` | `core/jobs_data` | Directory for persisted crawl jobs |
+| `SCHEDULES_DATA_DIR` | `core/schedules_data` | Directory for persisted crawl schedules |
+| `SCHEDULER_ENABLED` | `true` | Run the background schedule scheduler (`0`/`false`/`no`/`off` disables it) |
+| `SCHEDULER_TICK_SECONDS` | `30` | Interval of the scheduler loop in seconds (minimum 1) |
 | `API_HOST` | `0.0.0.0` | API bind address |
 | `API_PORT` | `8000` | API port inside the container/process |
 
@@ -112,6 +115,7 @@ or profile-specific extensions. Run crawls one at a time in that mode. See
 | Path | Docker volume | Contents |
 |---|---|---|
 | `core/jobs_data` | `jobs_data` | Crawl jobs, results, email jobs |
+| `core/schedules_data` | `schedules_data` | Crawl schedules and new-opening baselines |
 | `core/results` | `results` | Export files created by CLI runs |
 | `core/smtp_data` | `smtp_data` | SMTP settings, templates, send history |
 | `core/Chrome_Profile` | `chrome_profile` | Local Chrome profile (never commit) |
