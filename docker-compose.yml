@@ -21,6 +21,8 @@ services:
       - smtp_data:/app/core/smtp_data
       # Persist crawl jobs and their results
       - jobs_data:/app/core/jobs_data
+      # Persist crawl schedules and their new-opening baselines
+      - schedules_data:/app/core/schedules_data
       # Persist Xvfb logs for debugging
       - xvfb_logs:/var/log/xvfb
     restart: unless-stopped
@@ -79,6 +81,8 @@ volumes:
   smtp_data:
     driver: local
   jobs_data:
+    driver: local
+  schedules_data:
     driver: local
   xvfb_logs:
     driver: local

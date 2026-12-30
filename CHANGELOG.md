@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Scheduled crawls with new-opening detection: schedules re-run a search on a
+  fixed interval (5 minutes to one year) via a background scheduler, and each
+  completed run is compared against a cumulative baseline to report companies
+  that were never seen before. New `/schedules` API endpoints and a
+  **Schedules** page in the dashboard; schedules persist in a new
+  `schedules_data` volume. The scheduler can be tuned with `SCHEDULER_ENABLED`
+  and `SCHEDULER_TICK_SECONDS`.
+
 ### Changed
 
 - Expanded the README roadmap with candidate features for lead intelligence,

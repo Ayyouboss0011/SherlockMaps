@@ -278,3 +278,95 @@ export interface EmailSendCancelResponse {
   cancelled: boolean;
   message: string;
 }
+
+// --- Scheduled Crawl Types ---
+
+export type ScheduleStatus =
+  | "never_run"
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed";
+
+export interface Schedule {
+  schedule_id: string;
+  name: string;
+  prompt: string;
+  interval_minutes: number;
+  output_format: OutputFormat;
+  headless: boolean;
+  locale: string;
+  max_results?: number | null;
+  track_reviews: boolean;
+  auto_email_crawl: boolean;
+  use_persistent_profile: boolean;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+  last_run_at?: string | null;
+  next_run_at?: string | null;
+  last_job_id?: string | null;
+  last_status: ScheduleStatus;
+  last_error?: string | null;
+  run_count: number;
+  last_results_count?: number | null;
+  has_baseline: boolean;
+  new_openings_count: number;
+}
+
+export interface ScheduleCreate {
+  name: string;
+  prompt: string;
+  interval_minutes: number;
+  output_format?: OutputFormat;
+  headless?: boolean;
+  locale?: string;
+  max_results?: number | null;
+  track_reviews?: boolean;
+  auto_email_crawl?: boolean;
+  use_persistent_profile?: boolean;
+  enabled?: boolean;
+}
+
+export interface ScheduleUpdate {
+  name?: string;
+  prompt?: string;
+  interval_minutes?: number;
+  output_format?: OutputFormat;
+  headless?: boolean;
+  locale?: string;
+  max_results?: number | null;
+  track_reviews?: boolean;
+  auto_email_crawl?: boolean;
+  use_persistent_profile?: boolean;
+  enabled?: boolean;
+}
+
+export interface ScheduleListResponse {
+  schedules: Schedule[];
+  total: number;
+}
+
+export interface NewOpening {
+  name: string;
+  website: string;
+  address: string;
+  category: string;
+  rating?: number | string;
+  detected_at?: string | null;
+}
+
+export interface ScheduleNewOpeningsResponse {
+  schedule_id: string;
+  has_baseline: boolean;
+  new_openings_count: number;
+  last_run_at?: string | null;
+  new_openings: NewOpening[];
+}
+
+export interface ScheduleRunResponse {
+  schedule_id: string;
+  job_id: string;
+  status: string;
+  message: string;
+}

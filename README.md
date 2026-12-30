@@ -241,7 +241,7 @@ network, or put it behind an authenticated reverse proxy.
 - [ ] Review sentiment analysis and lead scoring to flag high-value targets
 - [ ] Website audits (title, meta, schema, load time, mobile) as ready-made sales material
 - [ ] Self-hosted LLM lead qualification against an ideal-customer profile
-- [ ] Scheduled crawls with new-opening detection to surface fresh leads
+- [x] Scheduled crawls with new-opening detection to surface fresh leads
 
 **Campaign efficiency**
 
