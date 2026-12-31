@@ -71,6 +71,13 @@ from core.api.models import (
     SmtpSettingsUpdate,
     StatsResponse,
     StatusResponse,
+    SentimentBatchRequest,
+    SentimentBatchResponse,
+    SentimentReviewResult,
+    SentimentSummaryModel,
+    LeadScoreComponent,
+    LeadScoreModel,
+    JobLeadsResponse,
 )
 from core.api.email_sender import EmailSenderStore, normalize_email
 from core.api.excel_import import extract_emails_from_file
@@ -79,7 +86,13 @@ from core.browser import BrowserManager
 from core.extractors import MapsExtractor
 from core.extractors.email_extractor import EmailCrawlerConfig, EmailExtractor, extract_emails_from_websites
 from core.models import CompanyData, CrawlerConfig
-from core.processors import DeduplicationProcessor, URLValidator
+from core.processors import (
+    DeduplicationProcessor,
+    URLValidator,
+    analyze_sentiment,
+    score_companies,
+    summarize_sentiment,
+)
 
 # Configure logging
 logging.basicConfig(
@@ -1154,6 +1167,65 @@ def _create_app() -> FastAPI:
             company_rating=company_data.get("rating", "N/A"),
             company_category=company_data.get("category", "N/A"),
             reviews=company_reviews,
+        )
+
+    # --- Review Analysis Endpoints (F03) ---
+
+    @app.post("/analysis/sentiment", response_model=SentimentBatchResponse, tags="Analysis")
+    async def analyze_sentiment_batch(request: SentimentBatchRequest) -> SentimentBatchResponse:
+        """Analyze the sentiment of a batch of review texts.
+
+        Accepts up to 200 review texts (German or English) and returns a
+        per-review sentiment result plus an aggregated summary. The analysis
+        is deterministic and runs entirely locally (lexicon-based, no
+        external service).
+        """
+        results = [analyze_sentiment(item.text) for item in request.reviews]
+        summary = summarize_sentiment([{"review_text": item.text} for item in request.reviews])
+        return SentimentBatchResponse(
+            results=[SentimentReviewResult(**result) for result in results],
+            summary=SentimentSummaryModel(**summary),
+        )
+
+    @app.get("/analysis/job/{job_id}/leads", response_model=JobLeadsResponse, tags="Analysis")
+    async def get_job_leads(
+        job_id: str,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> JobLeadsResponse:
+        """Score all companies of a completed crawl job as outreach leads.
+
+        Each company receives a 0-100 lead score built from its rating,
+        review volume, review sentiment and contactability (website, email,
+        phone). Leads are returned sorted by score descending.
+        """
+        if limit < 1 or limit > 500:
+            raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+        if offset < 0:
+            raise HTTPException(status_code=422, detail="offset must be >= 0")
+
+        job = await queue_manager.get_crawl_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+
+        if job.status != JobStatus.COMPLETED:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Job is not completed. Current status: {job.status.value}",
+            )
+
+        companies = job.results or []
+        scored = score_companies(companies)
+        paginated = scored[offset:offset + limit]
+
+        return JobLeadsResponse(
+            job_id=job.job_id,
+            prompt=job.prompt,
+            total_companies=len(companies),
+            total=len(scored),
+            limit=limit,
+            offset=offset,
+            leads=[LeadScoreModel(**lead) for lead in paginated],
         )
 
     # --- Browser Endpoints ---
