@@ -23,6 +23,9 @@ import {
   EmailBlacklistAddResponse,
   EmailBlacklistCheckResponse,
   EmailBlacklistImportResponse,
+  SentimentTextInput,
+  SentimentBatchResponse,
+  JobLeadsResponse,
 } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:8000";
@@ -292,5 +295,17 @@ export const crawlerApi = {
       throw new Error(detail);
     }
     return response.json() as Promise<EmailBlacklistImportResponse>;
+  },
+
+  // Review analysis endpoints
+  async analyzeSentiment(reviews: SentimentTextInput[]): Promise<SentimentBatchResponse> {
+    return apiFetch<SentimentBatchResponse>("/analysis/sentiment", {
+      method: "POST",
+      body: JSON.stringify({ reviews }),
+    });
+  },
+
+  async getJobLeads(jobId: string, limit: number = 100, offset: number = 0): Promise<JobLeadsResponse> {
+    return apiFetch<JobLeadsResponse>(`/analysis/job/${jobId}/leads?limit=${limit}&offset=${offset}`);
   },
 };

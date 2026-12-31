@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Review sentiment analysis: deterministic, lexicon-based sentiment scoring
+  for German and English review texts (`core/processors/sentiment.py`), with
+  negation and intensifier handling, emoji signals and per-company
+  aggregation. Exposed via `POST /analysis/sentiment`.
+- Lead scoring: ranks companies of a completed crawl job by outreach value
+  (rating, review volume, review sentiment, contactability) with a 0-100
+  score and hot/warm/cold tiers (`core/processors/lead_scorer.py`), exposed
+  via `GET /analysis/job/{job_id}/leads`.
+- New "Leads" page in the dashboard with a lead scoring table (score
+  breakdown per company) and a sentiment tester for arbitrary review texts.
+
 ### Changed
 
 - Expanded the README roadmap with candidate features for lead intelligence,

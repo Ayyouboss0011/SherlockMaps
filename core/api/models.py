@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -417,3 +417,72 @@ class EmailSendCancelResponse(BaseModel):
     history_id: str
     cancelled: bool
     message: str
+
+
+# --- Review Analysis Models (F03) ---
+
+class SentimentTextInput(BaseModel):
+    """A single review text submitted for sentiment analysis."""
+    text: str = Field(..., description="Review text to analyze (German or English)")
+    rating: Optional[float] = Field(default=None, ge=0, le=5, description="Optional star rating")
+
+
+class SentimentBatchRequest(BaseModel):
+    """Request to analyze a batch of review texts."""
+    reviews: List[SentimentTextInput] = Field(..., min_length=1, max_length=200,
+                                              description="Review texts to analyze (1-200)")
+
+
+class SentimentReviewResult(BaseModel):
+    """Sentiment result for one review text."""
+    score: float = Field(..., description="Normalized sentiment score in [-1, 1]")
+    label: str = Field(..., description="positive/neutral/negative/mixed")
+    confidence: float = Field(..., description="Confidence in [0, 1]")
+    positive_terms: List[str] = Field(default_factory=list)
+    negative_terms: List[str] = Field(default_factory=list)
+    hits: int = Field(0, description="Number of scored tokens (words + emoji)")
+
+
+class SentimentSummaryModel(BaseModel):
+    """Aggregated sentiment over a set of reviews."""
+    total: int
+    analyzed: int
+    average_score: Optional[float]
+    label: str
+    counts: Dict[str, int]
+    top_positive_terms: List[str] = Field(default_factory=list)
+    top_negative_terms: List[str] = Field(default_factory=list)
+
+
+class SentimentBatchResponse(BaseModel):
+    """Response for a sentiment analysis batch."""
+    results: List[SentimentReviewResult]
+    summary: SentimentSummaryModel
+
+
+class LeadScoreComponent(BaseModel):
+    """One scored factor of a lead score."""
+    value: Optional[float] = None
+    component: float = Field(..., description="Normalized factor score in [0, 100]")
+    detail: str = ""
+    weight: float = Field(..., description="Factor weight in the total score")
+
+
+class LeadScoreModel(BaseModel):
+    """Lead score for one company."""
+    name: str
+    score: float = Field(..., description="Total lead score in [0, 100]")
+    tier: str = Field(..., description="hot/warm/cold")
+    components: Dict[str, LeadScoreComponent]
+    sentiment: SentimentSummaryModel
+
+
+class JobLeadsResponse(BaseModel):
+    """Lead scores for all companies of a completed crawl job."""
+    job_id: str
+    prompt: str
+    total_companies: int
+    total: int
+    limit: int
+    offset: int
+    leads: List[LeadScoreModel]

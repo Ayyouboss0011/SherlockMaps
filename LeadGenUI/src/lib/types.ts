@@ -278,3 +278,59 @@ export interface EmailSendCancelResponse {
   cancelled: boolean;
   message: string;
 }
+
+// --- Review Analysis Types (F03) ---
+
+export interface SentimentTextInput {
+  text: string;
+  rating?: number | null;
+}
+
+export interface SentimentReviewResult {
+  score: number;
+  label: "positive" | "neutral" | "negative" | "mixed";
+  confidence: number;
+  positive_terms: string[];
+  negative_terms: string[];
+  hits: number;
+}
+
+export interface SentimentSummary {
+  total: number;
+  analyzed: number;
+  average_score: number | null;
+  label: string;
+  counts: Record<string, number>;
+  top_positive_terms: string[];
+  top_negative_terms: string[];
+}
+
+export interface SentimentBatchResponse {
+  results: SentimentReviewResult[];
+  summary: SentimentSummary;
+}
+
+export interface LeadScoreComponent {
+  value: number | null;
+  component: number;
+  detail: string;
+  weight: number;
+}
+
+export interface LeadScore {
+  name: string;
+  score: number;
+  tier: "hot" | "warm" | "cold";
+  components: Record<string, LeadScoreComponent>;
+  sentiment: SentimentSummary;
+}
+
+export interface JobLeadsResponse {
+  job_id: string;
+  prompt: string;
+  total_companies: number;
+  total: number;
+  limit: number;
+  offset: number;
+  leads: LeadScore[];
+}

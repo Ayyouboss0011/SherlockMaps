@@ -114,6 +114,47 @@ Response:
 | `DELETE` | `/email-blacklist` | Clear the blacklist |
 | `POST` | `/email-blacklist/import-file` | Import `.xlsx`/`.csv` emails |
 
+### Review analysis
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/analysis/sentiment` | Analyze up to 200 review texts (German/English, local lexicon) |
+| `GET` | `/analysis/job/{job_id}/leads` | Lead scores for all companies of a completed job |
+
+`POST /analysis/sentiment` request:
+
+```json
+{
+  "reviews": [
+    {"text": "Das Essen war ausgezeichnet!"},
+    {"text": "Terrible service, rude staff.", "rating": 1.5}
+  ]
+}
+```
+
+Response (abridged):
+
+```json
+{
+  "results": [
+    {"score": 1.0, "label": "positive", "confidence": 0.2,
+     "positive_terms": ["ausgezeichnet"], "negative_terms": [], "hits": 1}
+  ],
+  "summary": {"total": 2, "analyzed": 2, "average_score": 0.0,
+              "label": "mixed", "counts": {"positive": 1, "neutral": 0,
+              "negative": 1, "mixed": 0},
+              "top_positive_terms": ["ausgezeichnet"],
+              "top_negative_terms": ["terrible", "rude"]}
+}
+```
+
+`GET /analysis/job/{job_id}/leads` supports `limit` (1-500, default 100) and
+`offset` query parameters. Leads are sorted by score descending; each lead
+contains a 0-100 `score`, a `tier` (`hot` ≥ 70, `warm` ≥ 45, `cold` below)
+and a per-factor `components` breakdown (rating, review volume, review
+sentiment, contactability) plus the review `sentiment` summary. The analysis
+is deterministic and runs entirely locally, no external service involved.
+
 ## Crawl request
 
 ```json
