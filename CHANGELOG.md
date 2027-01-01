@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Published Docker images on the GitHub Container Registry. A new
+  `Publish Docker images` workflow builds the crawler and dashboard images
+  and pushes them to `ghcr.io/ayyouboss0011/sherlockmaps-crawler` and
+  `ghcr.io/ayyouboss0011/sherlockmaps-dashboard` on every push to `main`
+  and every `v*` release tag (tags: semver versions, `latest`, `edge`,
+  `sha-<short>`).
+- `docker compose pull` now works out of the box: both Compose services
+  reference the published images, so a first start no longer requires a
+  local build. `docker compose up -d --build` keeps working as before.
+
 ### Changed
 
 - Expanded the README roadmap with candidate features for lead intelligence,

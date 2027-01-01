@@ -55,6 +55,34 @@ Upload `docs/assets/social-preview.png` (1280×640) under:
   `documentation`, `question`, `browser-profile`.
 - Pin the repository on the owner profile.
 
+## Container registry (GHCR)
+
+The `Publish Docker images` workflow (`.github/workflows/publish-images.yml`)
+builds and pushes two images on every push to `main` and every `v*` tag:
+
+- `ghcr.io/ayyouboss0011/sherlockmaps-crawler` (from `core/Dockerfile`)
+- `ghcr.io/ayyouboss0011/sherlockmaps-dashboard` (from `LeadGenUI/Dockerfile`)
+
+Tag conventions: release tags produce `X.Y.Z`, `X.Y`, `X` and `latest`;
+main pushes produce `latest`, `edge` and `sha-<short>`. Images are built for
+`linux/amd64` only (the Playwright/Chromium stack is not practical to
+cross-compile in CI).
+
+One-time checklist after the first successful run:
+
+- [ ] Both packages appear under the account's package list and are linked
+      to the `SherlockMaps` repository (automatic when published with
+      `GITHUB_TOKEN` from this repository).
+- [ ] Package visibility is **Public**. Packages published with
+      `GITHUB_TOKEN` inherit the repository visibility, but verify it once
+      under Package settings → Danger Zone → Change visibility. Note: a
+      public package cannot be made private again.
+- [ ] `docker compose pull` works on a clean machine and the healthcheck
+      passes (`python3 scripts/healthcheck.py`).
+
+When cutting a release, the tag push publishes the versioned images
+automatically; mention the image names and tags in the release notes.
+
 ## Releases
 
 1. Update `CHANGELOG.md`.
