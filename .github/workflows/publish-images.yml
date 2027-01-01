@@ -1,0 +1,91 @@
+name: Publish Docker images
+
+# Builds and pushes the crawler and dashboard images to the GitHub
+# Container Registry.
+#
+# Tag conventions:
+#   - Release tags (vX.Y.Z):  X.Y.Z, X.Y, X and latest
+#   - Pushes to main:         latest, edge and sha-<short>
+#   - workflow_dispatch:      same rules as the branch it runs on
+#
+# `latest` therefore always points at a runnable build: the newest main
+# commit or the newest release tag, whichever came last.
+#
+# Packages are created automatically on the first push and are linked to
+# this repository. Because they are published with GITHUB_TOKEN, they
+# inherit the repository's visibility (public). See
+# docs/maintainers/github-settings.md for the one-time checklist.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    name: Build and push ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: crawler
+            image: ghcr.io/ayyouboss0011/sherlockmaps-crawler
+            context: ./core
+            dockerfile: ./core/Dockerfile
+          - name: dashboard
+            image: ghcr.io/ayyouboss0011/sherlockmaps-dashboard
+            context: ./LeadGenUI
+            dockerfile: ./LeadGenUI/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=edge
+            type=sha,prefix=sha-,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          # amd64 only: the Playwright/Chromium stack is not practical to
+          # cross-compile via QEMU in CI. See docs/maintainers/github-settings.md.
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

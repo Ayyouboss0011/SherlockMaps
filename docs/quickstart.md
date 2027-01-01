@@ -34,6 +34,25 @@ take a few minutes. When it is ready:
 - Open the API docs at <http://localhost:6970/docs>
 - Check the API health at <http://localhost:6970/health>
 
+### Alternative: pull the prebuilt images
+
+Prebuilt images for both services are published on the GitHub Container
+Registry with every push to `main` and every release tag. To start without a
+local build:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+The images are `ghcr.io/ayyouboss0011/sherlockmaps-crawler` and
+`ghcr.io/ayyouboss0011/sherlockmaps-dashboard`, available as `latest`,
+`edge`, `sha-<short>` and release version tags (`1.2.3`, `1.2`, `1`).
+
+Note: the dashboard image bakes `NEXT_PUBLIC_CRAWLER_API_URL` in at build
+time. If you changed that variable in `.env` (for example behind a reverse
+proxy), build the UI locally with `docker compose up -d --build leadgenui`.
+
 ### Start a crawl
 
 From the dashboard, enter a search term such as `restaurants berlin` and press

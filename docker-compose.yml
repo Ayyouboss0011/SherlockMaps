@@ -1,5 +1,8 @@
 services:
   crawler:
+    # Published image on GHCR; `docker compose pull` fetches it so the first
+    # start does not require a local build. Remove/override to build locally.
+    image: ghcr.io/ayyouboss0011/sherlockmaps-crawler:latest
     build:
       context: ./core
       dockerfile: Dockerfile
@@ -39,6 +42,9 @@ services:
           memory: 512M
 
   leadgenui:
+    # Published image on GHCR. It bakes NEXT_PUBLIC_CRAWLER_API_URL at build
+    # time; if you changed that variable in .env, rebuild with --build.
+    image: ghcr.io/ayyouboss0011/sherlockmaps-dashboard:latest
     build:
       context: ./LeadGenUI
       args:

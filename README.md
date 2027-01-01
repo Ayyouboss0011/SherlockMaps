@@ -60,6 +60,8 @@ your own workflow.
 
 **Deployment**
 - One-command Docker Compose stack
+- Prebuilt Docker images on the GitHub Container Registry (no local build
+  needed for a first start)
 - Persistent jobs, results, SMTP data and Chrome profile
 - REST API with Swagger UI
 - JSON, CSV, pretty-printed and file output
@@ -103,6 +105,14 @@ curl "http://localhost:6970/results?format=csv" -o leads.csv
 ```
 
 The first build downloads Playwright and Chromium, so it can take a few minutes.
+To skip the local build, pull the prebuilt images from the GitHub Container
+Registry instead:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
 The default ports can be changed in `.env`. See the
 [quick start guide](docs/quickstart.md) for local development and more commands.
 
@@ -218,6 +228,11 @@ sharing a profile. Add your own unpacked extensions to `core/extensions/`.
 ## Deployment
 
 - **Docker Compose** — [quick start](docs/quickstart.md#docker-compose-recommended)
+- **Prebuilt images** — published on the GitHub Container Registry, so a
+  first start does not require a local build:
+  `docker compose pull && docker compose up -d`
+  (`ghcr.io/ayyouboss0011/sherlockmaps-crawler` and
+  `ghcr.io/ayyouboss0011/sherlockmaps-dashboard`)
 - **Local backend + UI** — [quick start](docs/quickstart.md#local-development)
 - **Reverse proxy / ports** — [configuration](docs/configuration.md)
 - **Troubleshooting** — [troubleshooting](docs/troubleshooting.md)
@@ -229,7 +244,6 @@ network, or put it behind an authenticated reverse proxy.
 
 ### Next up
 
-- [ ] Published Docker images on GitHub Container Registry, so a first start no longer requires a local build
 - [ ] Optional API key authentication and rate limiting for the REST API
 - [ ] Proxy support and browser fingerprint rotation for the crawler
 - [ ] Framework upgrades: Next.js 15 with React 19 and current TypeScript
