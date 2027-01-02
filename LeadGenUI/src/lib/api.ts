@@ -26,12 +26,45 @@ import {
 } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:8000";
+const API_KEY_STORAGE_KEY = "leadgen.apiKey";
 
-function getApiUrl(): string {
+/** Base URL for the crawler API (browser or server side). */
+export function getApiUrl(): string {
   if (typeof window !== "undefined") {
     return (process.env.NEXT_PUBLIC_CRAWLER_API_URL as string) || DEFAULT_API_URL;
   }
   return process.env.CRAWLER_API_URL || DEFAULT_API_URL;
+}
+
+/** Read the optional API key from localStorage (browser only). */
+export function getApiKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(API_KEY_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+/** Persist (or clear, when empty) the optional API key in localStorage. */
+export function setApiKey(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const trimmed = key.trim();
+    if (trimmed) {
+      window.localStorage.setItem(API_KEY_STORAGE_KEY, trimmed);
+    } else {
+      window.localStorage.removeItem(API_KEY_STORAGE_KEY);
+    }
+  } catch {
+    // Storage unavailable - ignore
+  }
+}
+
+/** Headers that authenticate API requests when a key is configured. */
+function authHeaders(): Record<string, string> {
+  const key = getApiKey();
+  return key ? { "X-API-Key": key } : {};
 }
 
 async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -39,12 +72,18 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   const url = `${baseUrl}${endpoint}`;
 
   const response = await fetch(url, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      ...authHeaders(),
     },
-    ...options,
   });
 
+  if (response.status === 401) {
+    throw new Error(
+      "API Error (401): authentication required. Set your API key under Settings → API Access."
+    );
+  }
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(`API Error (${response.status}): ${errorText}`);
@@ -103,7 +142,9 @@ export const crawlerApi = {
 
   // Get all results
   async getAllResults(format: string = "json"): Promise<CompanyData[]> {
-    const response = await fetch(`${getApiUrl()}/results?format=${format}`);
+    const response = await fetch(`${getApiUrl()}/results?format=${format}`, {
+      headers: authHeaders(),
+    });
     if (!response.ok) {
       return [];
     }
@@ -113,7 +154,9 @@ export const crawlerApi = {
 
   // Export results
   async exportResults(format: string = "json"): Promise<Blob> {
-    const response = await fetch(`${getApiUrl()}/results?format=${format}`);
+    const response = await fetch(`${getApiUrl()}/results?format=${format}`, {
+      headers: authHeaders(),
+    });
     if (!response.ok) {
       throw new Error(`Export failed with status ${response.status}`);
     }
@@ -275,6 +318,7 @@ export const crawlerApi = {
     formData.append("file", file);
     const response = await fetch(`${baseUrl}/email-blacklist/import-file`, {
       method: "POST",
+      headers: authHeaders(),
       body: formData,
       // NOTE: no manual Content-Type header - fetch sets the multipart boundary
     });

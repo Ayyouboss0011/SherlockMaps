@@ -62,6 +62,7 @@ your own workflow.
 - One-command Docker Compose stack
 - Persistent jobs, results, SMTP data and Chrome profile
 - REST API with Swagger UI
+- Optional API key authentication and per-IP rate limiting for the REST API
 - JSON, CSV, pretty-printed and file output
 - Local Python + Next.js development workflow
 - Healthcheck script for monitoring a running instance (`scripts/healthcheck.py`)
@@ -230,7 +231,6 @@ network, or put it behind an authenticated reverse proxy.
 ### Next up
 
 - [ ] Published Docker images on GitHub Container Registry, so a first start no longer requires a local build
-- [ ] Optional API key authentication and rate limiting for the REST API
 - [ ] Proxy support and browser fingerprint rotation for the crawler
 - [ ] Framework upgrades: Next.js 15 with React 19 and current TypeScript
 

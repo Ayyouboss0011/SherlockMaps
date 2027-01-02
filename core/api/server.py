@@ -27,7 +27,7 @@ _project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
-from fastapi import FastAPI, HTTPException, Response, UploadFile, File
+from fastapi import Depends, FastAPI, HTTPException, Response, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.api.models import (
@@ -75,6 +75,12 @@ from core.api.models import (
 from core.api.email_sender import EmailSenderStore, normalize_email
 from core.api.excel_import import extract_emails_from_file
 from core.api.queue_manager import QueueManager
+from core.api.security import (
+    APIKeyAuth,
+    RateLimitMiddleware,
+    TokenBucketRateLimiter,
+    make_api_key_dependency,
+)
 from core.browser import BrowserManager
 from core.extractors import MapsExtractor
 from core.extractors.email_extractor import EmailCrawlerConfig, EmailExtractor, extract_emails_from_websites
@@ -281,6 +287,15 @@ def _collect_recipients_from_job(job) -> list[dict[str, Any]]:
 def _create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
 
+    # Optional API security, configured via environment variables:
+    # - SHERLOCK_API_KEY: enforces the X-API-Key header on all non-open paths.
+    # - RATE_LIMIT_ENABLED / RATE_LIMIT_MAX_REQUESTS / RATE_LIMIT_WINDOW_SECONDS:
+    #   per-IP token-bucket rate limiting.
+    # Both are disabled unless explicitly configured, so default deployments
+    # keep working without any changes.
+    api_key_auth = APIKeyAuth.from_env()
+    rate_limiter = TokenBucketRateLimiter.from_env()
+
     app = FastAPI(
         title="Google Maps Crawler API",
         description="REST API for crawling Google Maps company data. "
@@ -288,7 +303,14 @@ def _create_app() -> FastAPI:
                     "progress, and retrieve results. It also supports crawling "
                     "company websites for email addresses.",
         version="1.0.0",
+        dependencies=[Depends(make_api_key_dependency(api_key_auth))],
     )
+
+    # Rate limiting is registered BEFORE CORS on purpose: Starlette applies
+    # user middleware in reverse registration order, so CORS stays the
+    # outermost layer and 429 responses still carry CORS headers.
+    if rate_limiter.enabled:
+        app.add_middleware(RateLimitMiddleware, rate_limiter=rate_limiter)
 
     # Add CORS middleware
     app.add_middleware(

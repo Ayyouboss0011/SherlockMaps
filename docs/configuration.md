@@ -116,10 +116,71 @@ or profile-specific extensions. Run crawls one at a time in that mode. See
 | `core/smtp_data` | `smtp_data` | SMTP settings, templates, send history |
 | `core/Chrome_Profile` | `chrome_profile` | Local Chrome profile (never commit) |
 
+## API authentication & rate limiting
+
+Both protections are **opt-in**. By default the API runs without authentication
+and without rate limiting, so existing localhost / private-network deployments
+keep working unchanged.
+
+### API key authentication
+
+Set `SHERLOCK_API_KEY` to a non-empty value to require the `X-API-Key` header on
+every request. Requests without a matching key are rejected with `401`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `SHERLOCK_API_KEY` | *(empty)* | When set, every non-open path requires this value in the `X-API-Key` header. Empty or unset disables authentication. |
+
+```bash
+# Enable authentication
+SHERLOCK_API_KEY=your-secret-key docker compose up -d
+
+# Authenticated request
+curl -H "X-API-Key: your-secret-key" http://localhost:6970/status
+
+# Rejected without the key (401)
+curl http://localhost:6970/status
+```
+
+The health endpoint and the interactive API documentation stay open so container
+health checks and the Swagger UI keep working:
+
+| Open path | Purpose |
+|---|---|
+| `/health` | Container / deployment health checks |
+| `/docs`, `/redoc`, `/openapi.json` | Interactive API reference |
+
+The dashboard stores the key in your browser's local storage
+(**Settings → API Access**) and sends it automatically with every request.
+
+### Rate limiting
+
+An in-memory token bucket limits how many requests a single client IP may make
+within a rolling window. It is disabled by default.
+
+| Variable | Default | Description |
+|---|---|---|
+| `RATE_LIMIT_ENABLED` | `false` | Enable per-IP rate limiting. |
+| `RATE_LIMIT_MAX_REQUESTS` | `120` | Bucket capacity (requests per window). |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Window length in seconds; the bucket refills continuously. |
+
+Requests over the limit receive `429 Too Many Requests` with a `Retry-After`
+header. The open paths above are exempt, so health checks never consume quota.
+
+```bash
+# Allow at most 200 requests per minute per client IP
+RATE_LIMIT_ENABLED=true RATE_LIMIT_MAX_REQUESTS=200 docker compose up -d
+```
+
+> **Note:** Rate-limit state is per process. The Docker image runs a single
+> uvicorn worker, so the bucket is accurate there. Behind a reverse proxy all
+> requests appear to come from the proxy; terminate rate limiting at the proxy
+> or bind the API to a private network in that case.
+
 ## Security
 
 The API has no authentication by default. Do not expose it directly to the
-public internet. Put it behind a reverse proxy with authentication, or bind it
-to localhost/your private network.
+public internet. Either enable `SHERLOCK_API_KEY` (see above) or put it behind a
+reverse proxy with authentication, or bind it to localhost/your private network.
 
 See [Browser profile](browser-profile.md) for the recommended profile setup.

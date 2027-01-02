@@ -6,6 +6,7 @@ import { StatsResponse } from "@/lib/types";
 import HeaderNav from "@/components/Shared/HeaderNav";
 import SmtpSettingsForm from "@/components/Settings/SmtpSettingsForm";
 import TemplateManager from "@/components/Settings/TemplateManager";
+import ApiKeySettings from "@/components/Settings/ApiKeySettings";
 
 export default function SettingsPage() {
   const [stats, setStats] = useState<StatsResponse | null>(null);
@@ -38,7 +39,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-base font-medium text-foreground">Settings</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Configure the SMTP server and email templates used for sending.
+            Configure API access, the SMTP server and email templates used for sending.
           </p>
         </div>
 
@@ -49,6 +50,7 @@ export default function SettingsPage() {
           </div>
         ) : (
           <>
+            <ApiKeySettings />
             <SmtpSettingsForm />
             <TemplateManager />
           </>

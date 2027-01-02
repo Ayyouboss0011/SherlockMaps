@@ -12,6 +12,11 @@ services:
       - DISPLAY=:99
       - PYTHONUNBUFFERED=1
       - CHROME_PROFILE_PATH=/app/core/Chrome_Profile
+      # Optional API security (see docs/configuration.md#api-authentication--rate-limiting)
+      - SHERLOCK_API_KEY=${SHERLOCK_API_KEY:-}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-false}
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-120}
+      - RATE_LIMIT_WINDOW_SECONDS=${RATE_LIMIT_WINDOW_SECONDS:-60}
     volumes:
       # Persist Chrome profile between runs
       - chrome_profile:/app/core/Chrome_Profile

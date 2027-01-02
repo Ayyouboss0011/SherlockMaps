@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional API key authentication for the REST API: set `SHERLOCK_API_KEY` and
+  send the key in the `X-API-Key` header. `/health` and the API docs stay open;
+  the dashboard gained an "API Access" settings card that stores the key in the
+  browser and sends it automatically.
+- Optional per-IP rate limiting with an in-memory token bucket
+  (`RATE_LIMIT_ENABLED`, `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS`);
+  requests over the limit receive `429` with a `Retry-After` header.
+
 ### Changed
 
 - Expanded the README roadmap with candidate features for lead intelligence,

@@ -8,7 +8,20 @@ The crawler exposes a FastAPI service with an asynchronous job queue.
 - OpenAPI schema: `/openapi.json`
 
 The API has **no authentication by default**. Keep it on localhost or a trusted
-private network, or put it behind an authenticated reverse proxy.
+private network, or enable the optional `SHERLOCK_API_KEY` (sent via the
+`X-API-Key` header), or put it behind an authenticated reverse proxy. See
+[Configuration](configuration.md#api-authentication--rate-limiting).
+
+When `SHERLOCK_API_KEY` is set, every endpoint except `/health` and the docs
+routes (`/docs`, `/redoc`, `/openapi.json`) requires the header:
+
+```bash
+curl -H "X-API-Key: your-secret-key" http://localhost:6970/status
+```
+
+Missing or wrong keys are rejected with `401`. An optional per-IP rate limiter
+(`RATE_LIMIT_ENABLED`) answers `429` with a `Retry-After` header once the quota
+is exhausted.
 
 ## Quick example
 
